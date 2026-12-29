@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>美味的一堂課：世界美食探索館密室</title>
+<style>
+  :root {
+    --bg-outer: #261810;
+    --gold: #d9a74a;
+    --gold-bright: #f6cf73;
+    --ink: #2f2014;
+    --accent-a: #c96f28;
+    --accent-b: #c84b3e;
+    --accent-c: #2f8a6e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #fff0d4 0%, #f0c99a 58%, #c98e5d 100%);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+    color: var(--ink);
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #gameCanvas {
+    display: block;
+    border-radius: 16px;
+    box-shadow: 0 18px 50px rgba(92, 52, 22, 0.35), 0 0 0 3px rgba(255, 248, 232, 0.78);
+    background: #f5e6cc;
+  }
+
+  /* ===== Top HUD ===== */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .hud-card {
+    pointer-events: auto;
+    background: linear-gradient(180deg, rgba(255, 250, 240, 0.94), rgba(246, 234, 210, 0.94));
+    border: 2px solid #2e808a;
+    border-radius: 16px;
+    padding: 8px 14px;
+    color: #362212;
+    box-shadow: 0 6px 18px rgba(72, 46, 20, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(6px);
+  }
+
+  .title-badge { display: flex; align-items: center; gap: 10px; }
+
+  .title-icon {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #f07b4a, #c9472c);
+    color: #fffaf0; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(190, 72, 40, 0.3);
+  }
+
+  .title-text h1 { margin: 0; font-size: 15px; font-weight: 900; color: #245b63; line-height: 1.2; }
+  .title-text .sub { font-size: 11px; color: #8c5228; font-weight: 700; margin-top: 2px; }
+
+  .hud-actions { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
+
+  .icon-btn {
+    border: 1.5px solid #2e808a;
+    background: rgba(46, 128, 138, 0.1);
+    color: #215f66; border-radius: 10px; width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 15px;
+    transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  .icon-btn:hover { background: rgba(46, 128, 138, 0.24); transform: translateY(-1px); }
+  .icon-btn.off { opacity: 0.4; }
+
+  .progress-card { text-align: right; min-width: 236px; }
+
+  .progress-main {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    font-size: 15px; font-weight: 900; color: #b54728;
+  }
+  .progress-main.pulse { animation: hudPop 0.48s cubic-bezier(0.22, 1.35, 0.36, 1); }
+
+  @keyframes hudPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.16); color: #e05d30; }
+    100% { transform: scale(1); }
+  }
+
+  .puzzle-slots { display: flex; justify-content: flex-end; gap: 4px; margin: 5px 0 4px; }
+  .p-slot {
+    width: 15px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(46, 128, 138, 0.42);
+    background: rgba(46, 128, 138, 0.08);
+    transition: all 0.3s ease;
+  }
+  .p-slot.filled-A { background: linear-gradient(135deg, #f7b762, #c96f28); border-color: #a85616; box-shadow: 0 0 6px rgba(247, 183, 98, 0.7); }
+  .p-slot.filled-B { background: linear-gradient(135deg, #f07b6d, #c84b3e); border-color: #9e2d22; box-shadow: 0 0 6px rgba(240, 123, 109, 0.7); }
+  .p-slot.filled-C { background: linear-gradient(135deg, #52c49c, #2f8a6e); border-color: #1e634c; box-shadow: 0 0 6px rgba(82, 196, 156, 0.7); }
+
+  .branch-stats {
+    font-size: 12px; font-weight: 800; color: #5f422a;
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .branch-stats .tag-a { color: #b85d19; }
+  .branch-stats .tag-b { color: #b83328; }
+  .branch-stats .tag-c { color: #1d7556; }
+
+  .realm-stats {
+    margin-top: 4px; padding-top: 4px;
+    border-top: 1px solid rgba(46, 128, 138, 0.25);
+    font-size: 11.5px; font-weight: 800; color: #206870;
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  }
+  .r-dots { display: inline-flex; gap: 3px; align-items: center; }
+  .r-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 1.5px solid #2e808a;
+    background: rgba(46, 128, 138, 0.12);
+    transition: all 0.25s ease;
+  }
+  .r-dot.done { background: #2eb872; border-color: #1c7849; box-shadow: 0 0 6px rgba(46, 184, 114, 0.65); }
+
+  /* ===== Bottom Inventory Bar ===== */
+  .inventory-bar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 8px; padding: 7px 14px;
+    background: linear-gradient(180deg, rgba(255, 250, 240, 0.94), rgba(244, 230, 204, 0.95));
+    border: 2px solid #2e808a; border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(72, 42, 18, 0.22);
+    z-index: 22; max-width: min(56vw, 540px); backdrop-filter: blur(6px);
+  }
+  .inv-label {
+    font-size: 12px; font-weight: 900; color: #245b63; white-space: nowrap;
+    padding-right: 6px; border-right: 1.5px solid rgba(46, 128, 138, 0.3);
+  }
+  .inv-slots { display: flex; align-items: center; gap: 8px; }
+  .inv-slot {
+    width: 48px; height: 48px; border-radius: 11px;
+    border: 1.5px dashed rgba(46, 128, 138, 0.42);
+    background: rgba(46, 128, 138, 0.06);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: rgba(46, 100, 108, 0.45); font-size: 11px; padding: 2px;
+    transition: transform 0.18s ease, box-shadow 0.25s ease;
+  }
+  .inv-slot.owned {
+    border-style: solid; border-color: #d97b29;
+    background: linear-gradient(145deg, #fff5dc, #f6daa2);
+    color: #5a3412; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(217, 123, 41, 0.28);
+  }
+  .inv-slot.owned:hover { transform: translateY(-2px) scale(1.05); }
+  .inv-slot.owned.new-item { animation: itemGain 0.8s ease; }
+  @keyframes itemGain {
+    0% { transform: scale(0.4) rotate(-12deg); opacity: 0.4; }
+    50% { transform: scale(1.22) rotate(6deg); box-shadow: 0 0 26px rgba(255, 220, 120, 0.9); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  .inv-slot .emoji { font-size: 20px; line-height: 1; }
+  .inv-slot .name-mini { font-size: 9px; margin-top: 2px; white-space: nowrap; max-width: 44px; overflow: hidden; text-overflow: ellipsis; }
+
+  .inv-tooltip {
+    position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(34, 22, 13, 0.95); border: 1.5px solid #f6cf73;
+    color: #fff4d8; padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); pointer-events: none;
+    opacity: 0; transition: opacity 0.22s ease, transform 0.22s ease; z-index: 30; max-width: 82vw; text-align: center;
+  }
+  .inv-tooltip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== Virtual 8-Direction Joystick ===== */
+  .joystick-wrap {
+    position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
+    width: 118px; height: 118px; z-index: 25; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .joy-base {
+    position: relative; width: 112px; height: 112px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 240, 200, 0.14) 0%, rgba(44, 30, 19, 0.42) 72%, rgba(30, 19, 11, 0.56) 100%);
+    border: 2px solid rgba(246, 207, 115, 0.42);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(3px);
+  }
+  .joy-arrow { position: absolute; color: rgba(255, 232, 175, 0.45); font-size: 11px; line-height: 1; pointer-events: none; }
+  .joy-arrow.n { top: 6px; left: 50%; transform: translateX(-50%); }
+  .joy-arrow.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .joy-arrow.w { left: 7px; top: 50%; transform: translateY(-50%); }
+  .joy-arrow.e { right: 7px; top: 50%; transform: translateY(-50%); }
+  .joy-knob {
+    position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, rgba(255, 235, 175, 0.85), rgba(204, 152, 58, 0.72));
+    border: 2px solid rgba(255, 245, 214, 0.85);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); pointer-events: none;
+  }
+
+  /* ===== Interact Floating Button ===== */
+  #interactBtn {
+    position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+    transform: translateX(-50%) scale(0.92);
+    background: linear-gradient(135deg, #f8d87d, #d3962e);
+    color: #2b1a0c; border: 2px solid #fff2c4; border-radius: 999px;
+    padding: 9px 22px; font-size: 14px; font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(248, 216, 125, 0.55);
+    cursor: pointer; z-index: 26; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease; white-space: nowrap;
+  }
+  #interactBtn.portal-mode {
+    background: linear-gradient(135deg, #98e8d8, #2f8a7e);
+    color: #0f2c27; border-color: #d9fff6;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 22px rgba(120, 232, 210, 0.65);
+  }
+  #interactBtn.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); animation: btnBob 1.6s ease-in-out infinite; }
+  @keyframes btnBob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-4px); } }
+
+  /* ===== Copyright Fixed Bottom-Right ===== */
+  .copyright-note {
+    position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
+    text-align: right; font-size: 11px; line-height: 1.4;
+    color: rgba(74, 42, 18, 0.85); font-weight: 700;
+    text-shadow: 0 1px 3px rgba(255, 248, 232, 0.85);
+    z-index: 22; pointer-events: none;
+  }
+
+  /* ===== Toast Banner ===== */
+  #toast {
+    position: fixed; top: max(78px, calc(env(safe-area-inset-top) + 68px)); left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: linear-gradient(180deg, #fff6dd, #f1dfae);
+    color: #3a2410; border: 2px solid #d49a35; border-radius: 14px;
+    padding: 9px 20px; font-size: 14px; font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); z-index: 70;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+    text-align: center; max-width: 86vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== Overlays & Modals ===== */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(18, 11, 6, 0.74);
+    backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center;
+    padding: 14px; z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+
+  .modal-card {
+    width: min(650px, 94vw); max-height: 92dvh; overflow-y: auto;
+    background: linear-gradient(180deg, #fdf8ec 0%, #f4e8cd 100%);
+    border: 3px solid #c9973b; border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 250, 232, 0.9);
+    padding: 20px 22px; color: var(--ink); position: relative;
+  }
+
+  .start-card { text-align: center; max-width: 590px; padding: 26px 26px 22px; }
+  .start-emblem { font-size: 44px; margin-bottom: 6px; }
+  .start-card h2 { margin: 0 0 4px; font-size: 25px; color: #5c3a16; }
+  .start-card .subtitle { font-size: 14px; font-weight: 700; color: #9e6b21; margin-bottom: 12px; }
+  .start-desc {
+    font-size: 13.5px; line-height: 1.72; color: #4d3622;
+    background: rgba(255, 255, 255, 0.58); border: 1px solid rgba(201, 151, 59, 0.35);
+    border-radius: 14px; padding: 12px 15px; margin-bottom: 14px; text-align: left;
+  }
+  .controls-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; font-size: 12px; }
+  .ctrl-pill {
+    background: #efe0bd; border: 1px solid rgba(160, 115, 42, 0.35);
+    border-radius: 10px; padding: 8px 6px; color: #4f341b; font-weight: 700;
+  }
+
+  .primary-btn {
+    border: none; background: linear-gradient(180deg, #f3c865 0%, #c98c24 100%);
+    color: #2c1908; font-size: 16px; font-weight: 900; padding: 11px 28px;
+    border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(140, 92, 20, 0.45);
+    transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+  .primary-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .secondary-btn {
+    border: 1.5px solid #b88a3c; background: rgba(255, 248, 230, 0.9);
+    color: #5b3b18; font-size: 14px; font-weight: 800; padding: 9px 18px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .secondary-btn:hover { background: #fff5d9; }
+
+  .action-btn-warm {
+    border: none; background: linear-gradient(180deg, #f09052 0%, #c25120 100%);
+    color: #fffaf0; font-size: 15.5px; font-weight: 900; padding: 10px 24px;
+    border-radius: 999px; cursor: pointer; box-shadow: 0 6px 16px rgba(155, 62, 24, 0.42);
+  }
+  .action-btn-warm:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ===== Question Modal ===== */
+  .q-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .q-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .badge-A { background: #fce6c8; color: #8a4814; border: 1px solid #d9954a; }
+  .badge-B { background: #fadbd7; color: #8c2a1f; border: 1px solid #d98277; }
+  .badge-C { background: #d6f0e6; color: #1d644d; border: 1px solid #6ab89d; }
+  .badge-level { background: #efe3c7; color: #5b4024; border: 1px solid #cbb082; }
+
+  .q-close {
+    width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #c9973b;
+    background: #fff7e3; color: #5d3e1c; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .q-title { margin: 2px 0 8px; font-size: 20px; font-weight: 900; color: #462b12; }
+  .q-text {
+    font-size: 15.5px; line-height: 1.65; color: #2f2014;
+    background: rgba(255, 255, 255, 0.72); border-left: 4px solid #c9973b;
+    border-radius: 8px; padding: 11px 14px; margin: 0 0 11px; font-weight: 600;
+  }
+
+  .bonus-row { margin-bottom: 10px; }
+  .bonus-btn {
+    border: 2px solid #b8801f; background: linear-gradient(135deg, #ffe58e 0%, #f0b93e 100%);
+    color: #3d2407; font-size: 13.5px; font-weight: 800; padding: 7px 15px; border-radius: 12px; cursor: pointer;
+  }
+  .bonus-btn:disabled { opacity: 0.65; cursor: default; }
+  .bonus-box {
+    margin-top: 7px; background: #fff4d1; border: 1.5px solid #d9a030;
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.55;
+    color: #5a380c; font-weight: 700; display: none;
+  }
+  .bonus-box.show { display: block; animation: fadeInUp 0.25s ease; }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .options-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .opt-btn {
+    width: 100%; text-align: left; border: 2px solid #d2b482; background: #fffcf4;
+    color: #2f2014; border-radius: 12px; padding: 10px 13px; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: flex-start; gap: 10px; line-height: 1.42;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: #c78b28; background: #fff6de; transform: translateX(3px); }
+  .opt-letter {
+    flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px;
+    background: #ebd8b0; color: #593a17; font-size: 13px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .opt-btn.eliminated {
+    opacity: 0.45; text-decoration: line-through; background: #e9e4da;
+    border-color: #bfb8ab; color: #6d665c; cursor: not-allowed;
+  }
+  .opt-btn.wrong { border-color: #c84b3e; background: #fdeae7; animation: shake 0.35s ease; }
+  .opt-btn.correct { border-color: #2e8b57; background: #e2f5ea; color: #174c2f; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .feedback-box {
+    display: none; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; line-height: 1.6; font-weight: 700;
+  }
+  .feedback-box.show { display: block; animation: fadeInUp 0.25s ease; }
+  .feedback-box.warn { background: #fff0e4; border: 1.5px solid #d98254; color: #7a3816; }
+  .feedback-box.success { background: #e3f5ea; border: 1.5px solid #3c9c66; color: #185131; }
+
+  .passage-box {
+    display: none; margin-top: 9px; background: #f9f0d8; border: 1.5px dashed #b98b3a;
+    border-radius: 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.7; color: #3f2b16;
+  }
+  .passage-box.show { display: block; animation: fadeInUp 0.28s ease; }
+  .passage-box .p-title { font-weight: 900; color: #8c5a14; margin-bottom: 4px; font-size: 13px; }
+
+  /* ===== Otherworld Modal ===== */
+  .realm-card { width: min(860px, 95vw); max-height: 92dvh; padding: 16px 20px; text-align: center; }
+  .realm-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .realm-header h2 { margin: 0; font-size: 20px; color: #4f3114; display: flex; align-items: center; gap: 8px; }
+  .realm-pill { background: #efe0bd; border: 1.5px solid #c9973b; color: #5b3a16; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
+
+  #realmCanvas {
+    width: 100%; max-width: 780px; height: auto; border-radius: 14px;
+    border: 2.5px solid #b98b3a; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    background: #2b1d12; display: block; margin: 0 auto 10px; touch-action: none;
+  }
+
+  .realm-story {
+    background: rgba(255, 255, 255, 0.72); border: 1.5px solid rgba(201, 151, 59, 0.45);
+    border-radius: 12px; padding: 10px 14px; font-size: 14.5px; line-height: 1.65;
+    color: #362211; font-weight: 700; margin-bottom: 10px; min-height: 46px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .realm-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+  .realm-pick-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+
+  .pick-btn {
+    border: 2px solid #c98624; background: #fff8e6; color: #5c360e;
+    font-size: 14px; font-weight: 800; padding: 8px 16px; border-radius: 12px; cursor: pointer;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .pick-btn:hover { background: #ffefca; transform: translateY(-1px); }
+  .pick-btn.done { border-color: #2e8b57; background: #2e8b57; color: #fff; }
+  .pick-btn.wrong { border-color: #c84b3e; background: #fdeae7; animation: shake 0.35s ease; }
+
+  /* ===== Eye-safe Fireworks & Certificate Modal ===== */
+  #fireworksCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 49; }
+  #certOverlay { z-index: 52; background: rgba(18, 12, 16, 0.62); }
+  .cert-card {
+    width: min(820px, 95vw); max-height: 92dvh; padding: 18px 20px; text-align: center;
+    background: linear-gradient(180deg, rgba(253, 248, 236, 0.96) 0%, rgba(244, 232, 205, 0.96) 100%);
+  }
+  .cert-card h2 { margin: 0 0 4px; font-size: 22px; color: #5b3812; }
+  .cert-sub { font-size: 13px; color: #73502b; margin-bottom: 10px; }
+  .cert-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .name-input {
+    border: 2px solid #c9973b; background: #fffdf6; color: #2f2014;
+    font-size: 15px; font-weight: 700; padding: 8px 14px; border-radius: 10px;
+    width: 210px; text-align: center; outline: none; user-select: text; -webkit-user-select: text;
+  }
+  .cert-preview-wrap { width: 100%; display: flex; justify-content: center; margin-bottom: 12px; }
+  #certCanvas { width: 100%; max-width: 720px; height: auto; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); background: #fbf5e6; }
+  .cert-btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  @media (max-width: 900px) {
+    .title-text h1 { font-size: 13px; }
+    .title-text .sub { display: none; }
+    .progress-card { min-width: 190px; padding: 6px 10px; }
+    .progress-main { font-size: 13px; }
+    .branch-stats { font-size: 11px; }
+    .p-slot { width: 12px; height: 9px; }
+    .inventory-bar { padding: 6px 10px; gap: 6px; max-width: 60vw; }
+    .inv-label { font-size: 11px; padding-right: 4px; }
+    .inv-slot { width: 42px; height: 42px; }
+    .joystick-wrap { width: 104px; height: 104px; left: 10px; bottom: 10px; }
+    .joy-base { width: 98px; height: 98px; }
+    .joy-knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-card title-badge">
+      <div class="title-icon">🍽️</div>
+      <div class="title-text">
+        <h1>世界美食探索館</h1>
+        <div class="sub">《美味的一堂課》閱讀密室逃脫</div>
+      </div>
+      <div class="hud-actions">
+        <button id="bgmBtn" class="icon-btn" title="背景音樂開關" aria-label="背景音樂開關">🎵</button>
+        <button id="muteBtn" class="icon-btn" title="全部音效開關" aria-label="全部音效開關">🔊</button>
+        <button id="resetBtn" class="icon-btn" title="重新洗牌開始" aria-label="重新洗牌開始">↻</button>
+      </div>
+    </div>
+
+    <div class="hud-card progress-card">
+      <div class="progress-main" id="progressMain"><span>🧩 拼圖進度：0 / 10</span></div>
+      <div class="puzzle-slots" id="puzzleSlots"></div>
+      <div class="branch-stats" id="branchStats">
+        <span class="tag-a">A:0/3</span><span>|</span><span class="tag-b">B:0/3</span><span>|</span><span class="tag-c">C:0/4</span>
+      </div>
+      <div class="realm-stats" id="realmStats">
+        <span>🌀 體驗進度：0 / 4</span><span class="r-dots"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interact floating button -->
+  <button id="interactBtn">✨ 查看展品線索</button>
+
+  <!-- Inventory Tooltip -->
+  <div id="invTooltip" class="inv-tooltip"></div>
+
+  <!-- Bottom Inventory Bar -->
+  <div class="inventory-bar" aria-label="道具背包欄">
+    <div class="inv-label">🎒 道具背包</div>
+    <div class="inv-slots" id="invSlots"></div>
+  </div>
+
+  <!-- Virtual 8-direction Joystick -->
+  <div class="joystick-wrap" id="joystickWrap" aria-label="虛擬八方向搖桿">
+    <div class="joy-base" id="joyBase">
+      <span class="joy-arrow n">▲</span><span class="joy-arrow s">▼</span>
+      <span class="joy-arrow w">◀</span><span class="joy-arrow e">▶</span>
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+  </div>
+
+  <!-- Fixed Copyright -->
+  <div class="copyright-note">
+    創作者:黃朝盈老師<br />
+    版本v2.2
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast"></div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal-card start-card">
+      <div class="start-emblem">🍛</div>
+      <h2>美味的一堂課：世界美食探索館</h2>
+      <div class="subtitle">國小四年級國語課文（第7課）閱讀解謎互動體驗</div>
+      <div class="start-desc">
+        歡迎跟著美食作家<strong>巧文姐姐</strong>走進溫暖的<strong>世界美食探索館</strong>！館內散落著 <strong>10 件發光的美食線索</strong>（每次開局都會隨機洗牌）。<br />
+        走到四大角落、等<strong>光暈亮起</strong>即可進入異世界親身體驗：<br />
+        🫓 <strong>印度甩餅</strong>拋甩烙餅・🍝 <strong>義大利麵</strong>三色醬與造型觀察・🍣 <strong>日本壽司</strong>捲簾手作・🏺 <strong>酉部工坊</strong>認識酒罈字源！<br />
+        集滿 <strong>10 塊拼圖</strong>並完成 <strong>4 大體驗</strong>，就能進入煙火綻放的<strong>榮耀時光</strong>下載獎狀！
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl-pill">⌨️ 方向鍵 / WASD<br />八方向移動探索</div>
+        <div class="ctrl-pill">🌀 走到角落亮燈<br />進入四大異世界</div>
+        <div class="ctrl-pill">🎵 異國咖啡廳圓舞曲<br />可隨時開關</div>
+      </div>
+      <button id="startBtn" class="primary-btn">進入探索館開課囉！</button>
+    </div>
+  </div>
+
+  <!-- Question Modal -->
+  <div class="overlay hidden" id="questionOverlay">
+    <div class="modal-card">
+      <div class="q-header">
+        <div class="q-badges">
+          <span class="badge" id="qBranchBadge">支線 A</span>
+          <span class="badge badge-level" id="qLevelBadge">課文細節</span>
+        </div>
+        <button class="q-close" id="qCloseBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="q-title" id="qTitle">展品名稱</div>
+      <p class="q-text" id="qText"></p>
+
+      <div class="bonus-row" id="bonusRow">
+        <button class="bonus-btn" id="bonusBtn"></button>
+        <div class="bonus-box" id="bonusBox"></div>
+      </div>
+
+      <div class="options-list" id="optionsList"></div>
+
+      <div class="feedback-box" id="feedbackBox"></div>
+      <div class="passage-box" id="passageBox">
+        <div class="p-title">📖 課文段落回顧（請再讀一次，找找線索喔！）</div>
+        <div id="passageText"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Otherworld Portal Modal -->
+  <div class="overlay hidden" id="realmOverlay">
+    <div class="modal-card realm-card">
+      <div class="realm-header">
+        <h2 id="realmTitle">🌀 異世界體驗</h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="realm-pill" id="realmProgress">進度 0/0</span>
+          <button class="q-close" id="realmCloseBtn" aria-label="離開異世界">✕</button>
+        </div>
+      </div>
+      <canvas id="realmCanvas" width="780" height="400"></canvas>
+      <div class="realm-pick-row" id="realmPickRow" style="display:none;"></div>
+      <div class="realm-story" id="realmStory"></div>
+      <div class="realm-controls" id="realmControls"></div>
+    </div>
+  </div>
+
+  <!-- Eye-safe Fireworks Layer -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Certificate Modal -->
+  <div class="overlay hidden" id="certOverlay">
+    <div class="modal-card cert-card">
+      <h2>🎉 榮耀時光！完成 10 題解謎與 4 大美食體驗！</h2>
+      <div class="cert-sub">輸入姓名，立即產生你的專屬「賽事級榮譽獎狀」並下載保存</div>
+      <div class="cert-controls">
+        <label for="studentNameInput" style="font-weight:800; color:#5b3812;">學生姓名：</label>
+        <input id="studentNameInput" class="name-input" type="text" maxlength="16" placeholder="請輸入你的姓名" value="王小明" />
+      </div>
+      <div class="cert-preview-wrap">
+        <canvas id="certCanvas" width="1400" height="990"></canvas>
+      </div>
+      <div class="cert-btn-row">
+        <button id="downloadCertBtn" class="primary-btn">📥 下載獎狀 (PNG)</button>
+        <button id="backToHallBtn" class="secondary-btn">返回探索館欣賞</button>
+        <button id="replayBtn" class="secondary-btn">↻ 重新洗牌挑戰</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. QUESTION BANK JSON (3+3+4 faithful to 美味的一堂課)
+        + Verbatim Lesson Passage Excerpts shown on wrong answer
+  ========================================================= */
+  const QUESTIONS = [
+    {
+      id: "A1", branch: "A", itemName: "美食課程邀請函", level: "第一段・人時地細節",
+      question: "課文一開始，星期二下午老師邀請誰來到班上和大家分享旅行時難忘的見聞？",
+      options: ["知名的體育選手陳念琴", "美食作家巧文姐姐", "學校的營養午餐廚師", "義大利的餐廳老闆"],
+      answerIndex: 1, rewardItem: null, bonusItem: null,
+      hint: "再看一次第一段，老師請來的是一位喜歡寫美食、去旅行的「姐姐」喔！"
+    },
+    {
+      id: "A2", branch: "A", itemName: "印度甩餅餅皮", level: "第二段・步驟順序",
+      question: "影片中製作「印度甩餅」的正確步驟順序是哪一個？",
+      options: [
+        "先把餅皮拍打並向空中拋，變大變薄後烙一下，再沾些咖哩",
+        "先把咖哩煮沸，再把麵粉倒進去攪拌，最後直接冰起來",
+        "先拿竹簾把餅皮捲成圓筒狀，再用刀子切成一小塊",
+        "先放進海苔裡面包好，最後用烤箱烤兩個小時"
+      ],
+      answerIndex: 0, rewardItem: "線索放大鏡", rewardDesc: "可查看其他題目的關鍵字與段落線索。", bonusItem: null,
+      hint: "注意課文第二段裡的連接詞：「先……然後……再……」。"
+    },
+    {
+      id: "A3", branch: "A", itemName: "香濃咖哩沾醬碗", level: "第二段・訊息統整",
+      question: "根據巧文姐姐的介紹，「印度甩餅」除了沾咖哩享用外，還可以怎麼吃？",
+      options: [
+        "直接浸泡在黑醋裡喝掉",
+        "將食材和醬料夾在餅皮中",
+        "把它捏成蝴蝶和車輪的形狀",
+        "搭配醋飯捲在海苔裡面"
+      ],
+      answerIndex: 1, rewardItem: null, bonusItem: null,
+      hint: "看看巧文姐姐最後開心說的那句話：「Q軟的口感十分特別，也可以將……」。"
+    },
+    {
+      id: "B1", branch: "B", itemName: "造型義大利麵標本", level: "第三段・並列細節",
+      question: "巧文姐姐分享她在義大利見識到的「各式各樣造型」義大利麵條，課文中舉了哪三種例子？",
+      options: [
+        "蝴蝶、車輪、貓耳朵",
+        "長頸鹿、汽車、小蘋果",
+        "星星、月亮、太陽",
+        "海苔、小黃瓜、紅蘿蔔"
+      ],
+      answerIndex: 0, rewardItem: null, bonusItem: "線索放大鏡",
+      bonusEffect: "放大鏡線索：課文第三段用「有的像＿＿，有的像＿＿，有的像＿＿……」來介紹義大利麵造型。",
+      hint: "回想課文插圖裡黃黃的義大利麵，有像昆蟲翅膀、圓圓輪子跟小動物耳朵的形狀喔！"
+    },
+    {
+      id: "B2", branch: "B", itemName: "義大利三色醬料瓶", level: "第三段・風味比較",
+      question: "課文中巧文姐姐怎麼形容義大利麵「紅醬、白醬、青醬」這三種醬料的味道？",
+      options: [
+        "紅醬太辣、白醬很鹹、青醬很苦",
+        "紅醬酸甜、白醬濃郁、青醬充滿香氣",
+        "紅醬像黑醋、白醬像糖水、青醬像醬油",
+        "三種醬料吃起來完全沒有差別"
+      ],
+      answerIndex: 1, rewardItem: "顯影毛筆", rewardDesc: "可顯現隱藏的段落結構與關聯提示。", bonusItem: null,
+      hint: "再讀讀第三段：「紅醬的＿＿，白醬的＿＿，青醬的＿＿，到現在還是讓我念念不忘呢！」"
+    },
+    {
+      id: "B3", branch: "B", itemName: "語文嘆詞小卡", level: "語文焦點・嘆詞辨識",
+      question: "巧文姐姐興奮的說：「啊！沒想到平常吃的義大利麵條，竟然有各式各樣的造型。」句中的嘆詞「啊！」主要是表達什麼語氣？",
+      options: [
+        "表示懊惱或痛苦的語氣",
+        "表示讚嘆或驚訝的語氣",
+        "表示想睡覺、打哈欠的語氣",
+        "表示生氣吵架的語氣"
+      ],
+      answerIndex: 1, rewardItem: "紅色濾鏡片", rewardDesc: "可在困難題目中劃掉 1 個錯誤選項。", bonusItem: "線索放大鏡",
+      bonusEffect: "放大鏡線索：對照語文焦點〈認識嘆詞〉，「唉呀！」表懊惱、「哦！」表頓悟，「啊！」則用來表達……",
+      hint: "巧文姐姐是「興奮的說」，看到好多沒看過的義大利麵造型，心情應該是驚喜又讚嘆的！"
+    },
+    {
+      id: "C1", branch: "C", itemName: "竹製壽司捲簾", level: "第四段・實作細節",
+      question: "巧文姐姐最後帶大家動手做日本的國民美食——壽司。課文提到是在什麼東西上面加入自己喜愛的食材？",
+      options: ["印度甩餅", "義大利麵", "醋飯", "白吐司"],
+      answerIndex: 2, rewardItem: null, bonusItem: "紅色濾鏡片",
+      bonusEffect: "紅色濾鏡片已幫你劃掉 1 個不是壽司材料的選項！",
+      hint: "壽司米飯會拌入酸酸甜甜的壽司醋，所以在第四段裡稱作什麼飯？"
+    },
+    {
+      id: "C2", branch: "C", itemName: "酉部酒罈印記", level: "語文焦點・部首字源",
+      question: "語文焦點介紹「醬、醋、配、醒」都是「酉」部字。「酉」這個字原本的意思是指什麼？",
+      options: [
+        "裝白米的竹籃",
+        "釀酒的容器，看起來像酒罈的形狀",
+        "用來煮麵條的平底鍋",
+        "放在戶外擋風的石頭"
+      ],
+      answerIndex: 1, rewardItem: "智慧書籤", rewardDesc: "可在最終主旨題顯示核心思考引導問句。", bonusItem: "顯影毛筆",
+      bonusEffect: "顯影毛筆提示：釀酒、釀醋、做醬油都常使用一種圓圓肚子的陶製容器喔！",
+      hint: "回想課本第 81 頁「酉」字的圖形演變，肚子圓圓的、上面有瓶口，是用來做什麼的容器？"
+    },
+    {
+      id: "C3", branch: "C", itemName: "沒想到句型卡", level: "語文焦點・句型推論",
+      question: "「沒想到平常吃的義大利麵條，竟然有各式各樣的造型。」這類「沒想到……竟然……」的句子，通常想表達什麼意思？",
+      options: [
+        "後半句的情況與前半句原本的想法相反或相對，令人意外",
+        "兩件事情發生在完全相同的時間",
+        "說明事情完全照著原本計畫進行，一點也不特別",
+        "用來介紹義大利麵的價格是多少元"
+      ],
+      answerIndex: 0, rewardItem: null, bonusItem: "紅色濾鏡片",
+      bonusEffect: "紅色濾鏡片已幫你劃掉 1 個明顯無關的錯誤選項！",
+      hint: "原想法是「義大利麵很普通、一般」，後來卻發現「有多變造型」，這兩種感覺是一樣還是相反？"
+    },
+    {
+      id: "C4", branch: "C", itemName: "味覺旅行明信片", level: "第五六段・全文主旨",
+      question: "在課文第五段中，巧文姐姐雀躍的說她最喜歡透過哪一種方式來「探索多元的文化」？",
+      options: [
+        "透過畫畫來臨摹世界各地的建築",
+        "透過聽音樂來學習各國樂器",
+        "透過味覺（品嘗各國美食）來探索多元的文化",
+        "透過跑步比賽來認識外國朋友"
+      ],
+      answerIndex: 2, rewardItem: null, bonusItem: "智慧書籤",
+      bonusEffect: "智慧書籤思考引導：想想看，這一課為什麼叫《美味的一堂課》？巧文姐姐用什麼感官帶大家認識世界？",
+      hint: "再讀一次第五段最後一句：「有的人喜歡用文字……有的人喜歡以照片……而我最喜歡透過＿＿來探索多元的文化！」"
+    }
+  ];
+
+  const PASSAGES = {
+    A1: "第一段：星期二下午，老師請美食作家巧文姐姐到班上和大家分享旅行時難忘的見聞。",
+    A2: "第二段：只見影片中的人先將餅皮一邊在桌面拍打，一邊向空中拋，小小的餅皮漸漸變得又大又薄。然後，他將餅皮烙一下再沾些咖哩，請大家享用。",
+    A3: "第二段：「這就是有名的『印度甩餅』。Q軟的口感十分特別，也可以將食材和醬料夾在餅皮中。」巧文姐姐開心的說。",
+    B1: "第三段：她興奮的說：「啊！沒想到平常吃的義大利麵條，竟然有各式各樣的造型，有的像蝴蝶，有的像車輪，有的像貓耳朵……令人大開眼界。」",
+    B2: "第三段：此外，我還吃到不同醬料的義大利麵，紅醬的酸甜，白醬的濃郁，青醬的香氣，到現在還是讓我念念不忘呢！",
+    B3: "語文焦點〈認識嘆詞〉：「啊！」表示讚嘆或驚訝的語氣；「哦！」表示頓悟或領會的語氣；「唉呀！」表示懊惱或痛苦的語氣。",
+    C1: "第四段：最後，她帶著我們動手做日本的國民美食——壽司。我們在醋飯上加入自己喜愛的食材，再利用工具做出壽司。",
+    C2: "語文焦點〈我會認字・酉部〉：「酉」看起來像酒罈的形狀，原本的意思是指釀酒的容器。例字：醬（醬料、醬油）、醋（黑醋、加油添醋）、配（調配、配合）、醒（提醒、清醒）。",
+    C3: "語文焦點〈認識句子〉：「沒想到平常吃的義大利麵條，竟然有各式各樣的造型。」——「竟然」後面所表達的情境，通常與前半句的意思相反或相對。",
+    C4: "第五段：巧文姐姐雀躍的說：「有的人喜歡用文字來認識未知的國度，有的人喜歡以照片來記下美好的旅程，而我最喜歡透過味覺來探索多元的文化！」"
+  };
+
+  const ITEM_META = {
+    "線索放大鏡": { icon: "🔍", short: "放大鏡", desc: "可查看其他題目的關鍵字與段落線索。" },
+    "顯影毛筆":   { icon: "🖌️", short: "顯影毛筆", desc: "可顯現隱藏的段落結構與關聯提示。" },
+    "紅色濾鏡片": { icon: "🔴", short: "紅濾鏡片", desc: "可在困難題目中劃掉 1 個錯誤選項。" },
+    "智慧書籤":   { icon: "🔖", short: "智慧書籤", desc: "可在最終主旨題顯示核心思考引導問句。" }
+  };
+
+  const INVENTORY_ORDER = ["線索放大鏡", "顯影毛筆", "紅色濾鏡片", "智慧書籤"];
+
+  /* =========================================================
+     2. WEB AUDIO API: CHEERFUL 3/4 CAFÉ WALTZ (G Major Plucked Guitar + Pizzicato Bass + Accordion)
+  ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.bgmEnabled = true;
+      this.bgmTimer = null;
+      this.bgmStep = 0; // 3/4 waltz: 24 beats = 8 bars of 3 beats (48 eighth-notes)
+      this.lastStep = 0;
+      this.mode = 'hall';
+      this.masterBgm = null;
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          this.ctx = new AC();
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 3400;
+          lp.Q.value = 0.5;
+          this.masterBgm = this.ctx.createGain();
+          this.masterBgm.gain.value = 0.92;
+          this.masterBgm.connect(lp);
+          lp.connect(this.ctx.destination);
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      this.startBGM();
+    }
+
+    setMode(mode) { this.mode = mode; }
+
+    // Bright crisp plucked mandolin / nylon guitar tone
+    pluckNote(freq, dur = 0.65, vol = 0.048, delay = 0) {
+      if (this.muted || !this.bgmEnabled || !this.ctx || !this.masterBgm) return;
+      const now = this.ctx.currentTime + delay;
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.008);
+      env.gain.exponentialRampToValueAtTime(vol * 0.35, now + 0.09);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      env.connect(this.masterBgm);
+
+      const o1 = this.ctx.createOscillator();
+      o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, now);
+      o1.connect(env); o1.start(now); o1.stop(now + dur + 0.04);
+
+      const g2 = this.ctx.createGain(); g2.gain.value = 0.22; g2.connect(env);
+      const o2 = this.ctx.createOscillator();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2, now);
+      o2.connect(g2); o2.start(now); o2.stop(now + dur + 0.04);
+    }
+
+    // Soft bouncing pizzicato upright bass
+    pizzBass(freq, vol = 0.05) {
+      if (this.muted || !this.bgmEnabled || !this.ctx || !this.masterBgm) return;
+      const now = this.ctx.currentTime;
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      env.connect(this.masterBgm);
+      const o = this.ctx.createOscillator();
+      o.type = 'sine'; o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 0.24);
+      o.connect(env); o.start(now); o.stop(now + 0.32);
+    }
+
+    // Light European café accordion chord stab (beats 2 & 3 of waltz!)
+    accordionChord(freqs, vol = 0.011) {
+      if (this.muted || !this.bgmEnabled || !this.ctx || !this.masterBgm) return;
+      const now = this.ctx.currentTime;
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      env.connect(this.masterBgm);
+      freqs.forEach(f => {
+        const o = this.ctx.createOscillator();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, now);
+        o.connect(env); o.start(now); o.stop(now + 0.28);
+      });
+    }
+
+    startBGM() {
+      if (this.bgmTimer || !this.ctx) return;
+      // 8-bar cheerful 3/4 World Café Waltz in G Major:
+      // G - D/F# - Em - Bm - C - G/B - Am7 - D7
+      const waltzChords = [
+        { bass: 98.00,  triad: [293.66, 392.00, 493.88] }, // G
+        { bass: 92.50,  triad: [293.66, 369.99, 440.00] }, // D/F#
+        { bass: 82.41,  triad: [246.94, 329.63, 392.00] }, // Em
+        { bass: 123.47, triad: [293.66, 369.99, 493.88] }, // Bm
+        { bass: 130.81, triad: [261.63, 329.63, 392.00] }, // C
+        { bass: 123.47, triad: [293.66, 392.00, 493.88] }, // G/B
+        { bass: 110.00, triad: [261.63, 329.63, 392.00] }, // Am7
+        { bass: 146.83, triad: [261.63, 293.66, 369.99] }  // D7
+      ];
+
+      // 8 bars * 6 eighth-notes per bar = 48 steps (bright, bouncy sunny café melody!)
+      const bistroMelody = [
+        // Bar 1 (G)
+        783.99, 0, 659.25, 587.33, 493.88, 587.33,
+        // Bar 2 (D/F#)
+        659.25, 0, 587.33, 440.00, 0, 0,
+        // Bar 3 (Em)
+        659.25, 0, 587.33, 493.88, 392.00, 493.88,
+        // Bar 4 (Bm)
+        587.33, 0, 0, 493.88, 0, 0,
+        // Bar 5 (C)
+        523.25, 587.33, 659.25, 783.99, 0, 659.25,
+        // Bar 6 (G/B)
+        587.33, 0, 493.88, 392.00, 0, 493.88,
+        // Bar 7 (Am7)
+        523.25, 0, 587.33, 659.25, 587.33, 523.25,
+        // Bar 8 (D7)
+        587.33, 0, 0, 739.99, 0, 0
+      ];
+
+      // Japanese Pentatonic Koto melody when inside Sushi Realm!
+      const sushiMelody = [
+        587.33, 0, 659.25, 783.99, 0, 659.25,
+        587.33, 0, 493.88, 392.00, 0, 0,
+        493.88, 0, 587.33, 783.99, 0, 880.00,
+        783.99, 0, 659.25, 587.33, 0, 0,
+        659.25, 0, 783.99, 880.00, 0, 783.99,
+        659.25, 0, 587.33, 493.88, 0, 0,
+        493.88, 587.33, 659.25, 783.99, 0, 659.25,
+        587.33, 0, 0, 0, 0, 0
+      ];
+
+      // 3/4 upbeat waltz eighth-note = 215ms (~140 BPM!)
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const step = this.bgmStep % 48;
+        const bar = Math.floor(step / 6);
+        const sub = step % 6; // 0 = beat 1, 2 = beat 2, 4 = beat 3
+        const ch = waltzChords[bar];
+        let tr = 1.0;
+        if (this.mode === 'roti') tr = 1.122;   // bright sunny A major spice
+        else if (this.mode === 'pasta') tr = 1.0; // classic Italian G major waltz
+        else if (this.mode === 'jar') tr = 0.891; // warm mellow F major
+
+        // Oom (beat 1) - Pah (beat 2) - Pah (beat 3)
+        if (sub === 0) this.pizzBass(ch.bass * tr, 0.052);
+        else if (sub === 2 || sub === 4) this.accordionChord(ch.triad.map(f => f * tr), 0.011);
+
+        // Plucked lead melody
+        const m = (this.mode === 'sushi' ? sushiMelody : bistroMelody)[step];
+        if (m > 0) {
+          this.pluckNote(m * tr, sub === 0 ? 0.82 : 0.48, 0.044, 0.008);
+          // Occasional breezy mandolin grace shimmer
+          if (this.mode === 'pasta' && sub === 3) {
+            this.pluckNote(m * tr * 2, 0.25, 0.012, 0.015);
+          }
+        }
+        this.bgmStep++;
+      }, 215);
+    }
+
+    tone(freq, dur, type = 'sine', vol = 0.08, delay = 0, slideTo = null) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.016);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.03);
+    }
+
+    step() {
+      if (this.muted || !this.ctx) return;
+      const t = performance.now();
+      if (t - this.lastStep < 260) return;
+      this.lastStep = t;
+      this.tone(135 + Math.random() * 25, 0.06, 'triangle', 0.024, 0, 88);
+    }
+    openModal() { this.tone(523.25, 0.12, 'triangle', 0.06, 0); this.tone(659.25, 0.16, 'sine', 0.05, 0.06); }
+    portalWhoosh() { this.tone(330, 0.32, 'sine', 0.07, 0, 740); this.tone(495, 0.28, 'triangle', 0.05, 0.08, 990); }
+    useBonus() { this.tone(659.25, 0.12, 'sine', 0.07, 0); this.tone(880, 0.16, 'triangle', 0.07, 0.08); this.tone(1174.66, 0.28, 'sine', 0.06, 0.16); }
+    wrong() { this.tone(240, 0.18, 'triangle', 0.07, 0, 195); this.tone(190, 0.24, 'sine', 0.06, 0.1, 160); }
+    correct() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.24, i === 3 ? 'sine' : 'triangle', 0.08, i * 0.07)); }
+    puzzleArrive() { this.tone(987.77, 0.14, 'sine', 0.06, 0); this.tone(1318.5, 0.28, 'sine', 0.07, 0.06); }
+    gainItem() { [587.33, 739.99, 880, 1174.66].forEach((n, i) => this.tone(n, i === 3 ? 0.3 : 0.12, i < 2 ? 'triangle' : 'sine', 0.075, i * 0.08)); }
+    sizzle() { this.tone(320, 0.16, 'triangle', 0.06, 0, 520); this.tone(680, 0.18, 'sine', 0.04, 0.05, 420); }
+    victory() {
+      const m = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+      const ts = [0, 0.14, 0.28, 0.42, 0.56, 0.72];
+      m.forEach((n, i) => this.tone(n, i === 5 ? 0.65 : 0.22, 'triangle', 0.09, ts[i]));
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+     3. WORLD GEOMETRY, 4 CORNER CULINARY PORTALS & 14 SAFE COORDS
+  ========================================================= */
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
+  const FLOOR_BOUNDS = { left: 48, right: 1232, top: 118, bottom: 658 };
+
+  const OBSTACLES = [
+    { id: 'roti',  x: 96,  y: 152, w: 264, h: 122, label: '印度甩餅展區', portalLabel: '進入印度甩餅手作坊' },
+    { id: 'pasta', x: 942, y: 138, w: 236, h: 138, label: '義大利麵展區', portalLabel: '進入義大利麵博物館' },
+    { id: 'sushi', x: 92,  y: 454, w: 248, h: 136, label: '日本壽司展區', portalLabel: '進入壽司職人體驗台' },
+    { id: 'jar',   x: 938, y: 456, w: 246, h: 136, label: '酉部醬料展區', portalLabel: '進入酉部醬料工坊' }
+  ];
+
+  const SAFE_COORDS = [
+    { x: 470, y: 178 }, { x: 640, y: 172 }, { x: 810, y: 178 },
+    { x: 425, y: 290 }, { x: 640, y: 278 }, { x: 855, y: 290 },
+    { x: 175, y: 362 }, { x: 340, y: 372 }, { x: 940, y: 372 }, { x: 1105, y: 362 },
+    { x: 455, y: 452 }, { x: 825, y: 452 }, { x: 545, y: 535 }, { x: 735, y: 535 }
+  ];
+
+  const BRANCH_COLORS = {
+    A: { main: '#d97b29', glow: 'rgba(247, 168, 76, 0.52)', light: '#ffd89e' },
+    B: { main: '#d85546', glow: 'rgba(238, 102, 88, 0.5)',  light: '#ffb3a9' },
+    C: { main: '#2f9674', glow: 'rgba(65, 204, 156, 0.5)',  light: '#8ef0ce' }
+  };
+
+  /* =========================================================
+     4. GAME STATE
+  ========================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const bgCache = document.createElement('canvas');
+  bgCache.width = WORLD_W; bgCache.height = WORLD_H;
+  const bgCtx = bgCache.getContext('2d');
+
+  let started = false, modalOpen = false, certShownOnce = false;
+  let activeQuestionId = null, activeDisplayedOptions = [];
+  let nearObjectId = null, nearPortalId = null, currentRealm = null;
+  let player = { x: 640, y: 382, r: 18, speed: 255, facing: 1, walkPhase: 0, moving: false };
+
+  let items = [], solvedSet = new Set(), portalDone = new Set(), inventory = new Set();
+  let usedBonusSet = new Set(), eliminatedOrigMap = {};
+  let flyingPuzzles = [], burstParticles = [], dustMotes = [];
+  const keys = new Set();
+  let joyVec = { x: 0, y: 0, active: false };
+
+  const progressMain = document.getElementById('progressMain');
+  const puzzleSlots = document.getElementById('puzzleSlots');
+  const branchStats = document.getElementById('branchStats');
+  const realmStats = document.getElementById('realmStats');
+  const invSlots = document.getElementById('invSlots');
+  const invTooltip = document.getElementById('invTooltip');
+  const interactBtn = document.getElementById('interactBtn');
+  const toastEl = document.getElementById('toast');
+  const startOverlay = document.getElementById('startOverlay');
+  const questionOverlay = document.getElementById('questionOverlay');
+  const realmOverlay = document.getElementById('realmOverlay');
+  const certOverlay = document.getElementById('certOverlay');
+  const studentNameInput = document.getElementById('studentNameInput');
+  const certCanvas = document.getElementById('certCanvas');
+
+  let toastTimer = null, tooltipTimer = null;
+
+  function showToast(msg, duration = 2600) {
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+  function showInvTooltip(name) {
+    const meta = ITEM_META[name]; if (!meta) return;
+    invTooltip.textContent = `${meta.icon} ${name}：${meta.desc}`;
+    invTooltip.classList.add('show');
+    clearTimeout(tooltipTimer); tooltipTimer = setTimeout(() => invTooltip.classList.remove('show'), 3200);
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  function initDust() {
+    dustMotes = [];
+    for (let i = 0; i < 42; i++) {
+      dustMotes.push({
+        x: 60 + Math.random() * (WORLD_W - 120), y: 90 + Math.random() * (WORLD_H - 140),
+        r: 1.2 + Math.random() * 2.4, vx: (Math.random() - 0.5) * 14, vy: -5 - Math.random() * 11,
+        alpha: 0.25 + Math.random() * 0.52, phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function initGame(showShuffleToast = false) {
+    solvedSet.clear(); portalDone.clear(); inventory.clear(); usedBonusSet.clear();
+    eliminatedOrigMap = {}; flyingPuzzles = []; burstParticles = [];
+    certShownOnce = false; activeQuestionId = null; nearObjectId = null; nearPortalId = null;
+    player.x = 640; player.y = 382; player.facing = 1; player.walkPhase = 0;
+
+    const chosen = shuffle(SAFE_COORDS).slice(0, QUESTIONS.length);
+    items = QUESTIONS.map((q, idx) => ({ q, x: chosen[idx].x, y: chosen[idx].y, solved: false, pulseOffset: Math.random() * Math.PI * 2 }));
+    updateHUD(); renderInventory();
+    if (showShuffleToast) showToast('🔀 已重新洗牌！10 件美食線索已換到新位置。', 2600);
+  }
+
+  /* =========================================================
+     5. HUD & INVENTORY
+  ========================================================= */
+  function updateHUD(pop = false) {
+    let a = 0, b = 0, c = 0;
+    for (const q of QUESTIONS) if (solvedSet.has(q.id)) { if (q.branch === 'A') a++; else if (q.branch === 'B') b++; else c++; }
+    progressMain.innerHTML = `<span>🧩 拼圖進度：${solvedSet.size} / 10</span>`;
+    if (pop) { progressMain.classList.remove('pulse'); void progressMain.offsetWidth; progressMain.classList.add('pulse'); }
+    puzzleSlots.innerHTML = QUESTIONS.map(q => `<span class="${solvedSet.has(q.id) ? 'p-slot filled-' + q.branch : 'p-slot'}" title="${q.id} ${q.itemName}"></span>`).join('');
+    branchStats.innerHTML = `<span class="tag-a">A:${a}/3</span><span>|</span><span class="tag-b">B:${b}/3</span><span>|</span><span class="tag-c">C:${c}/4</span>`;
+    realmStats.innerHTML = `<span>🌀 體驗進度：${portalDone.size} / 4</span><span class="r-dots">${OBSTACLES.map(o => `<span class="r-dot ${portalDone.has(o.id) ? 'done' : ''}" title="${o.label}"></span>`).join('')}</span>`;
+  }
+
+  function checkAllCompleted() {
+    if (certShownOnce) return;
+    if (solvedSet.size === QUESTIONS.length && portalDone.size === OBSTACLES.length) {
+      certShownOnce = true;
+      setTimeout(() => {
+        sfx.victory();
+        showToast('🎆 榮耀時光！10 題解謎與 4 大美食體驗全數完成！', 3400);
+        openCertificateModal();
+      }, 520);
+    } else if (solvedSet.size === QUESTIONS.length && portalDone.size < OBSTACLES.length) {
+      showToast(`🧩 10 題拼圖都收集完囉！再完成 ${OBSTACLES.length - portalDone.size} 個異世界體驗就能進入榮耀時光！`, 3400);
+    } else if (portalDone.size === OBSTACLES.length && solvedSet.size < QUESTIONS.length) {
+      showToast(`🌀 四大美食異世界都體驗完囉！再解開 ${QUESTIONS.length - solvedSet.size} 個線索拼圖就能進入榮耀時光！`, 3400);
+    }
+  }
+
+  function renderInventory(newlyAdded = null) {
+    invSlots.innerHTML = '';
+    for (const name of INVENTORY_ORDER) {
+      const meta = ITEM_META[name], owned = inventory.has(name);
+      const slot = document.createElement('button'); slot.type = 'button';
+      slot.className = 'inv-slot' + (owned ? ' owned' : '') + (newlyAdded === name ? ' new-item' : '');
+      if (owned) {
+        slot.title = `${name}：${meta.desc}`;
+        slot.innerHTML = `<span class="emoji">${meta.icon}</span><span class="name-mini">${meta.short}</span>`;
+        slot.addEventListener('click', () => { sfx.unlock(); sfx.openModal(); showInvTooltip(name); });
+      } else {
+        slot.innerHTML = `<span style="font-size:15px;opacity:0.45;">？</span>`;
+        slot.addEventListener('click', () => showToast('答對關鍵題目，就能收集更多閱讀輔助道具喔！', 2200));
+      }
+      invSlots.appendChild(slot);
+    }
+  }
+
+  /* =========================================================
+     6. RESPONSIVE CANVAS & BISTRO MUSEUM BACKGROUND CACHE
+  ========================================================= */
+  function resizeCanvas() {
+    const scale = Math.min(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = `${Math.floor(WORLD_W * scale)}px`;
+    canvas.style.height = `${Math.floor(WORLD_H * scale)}px`;
+    canvas.width = Math.round(WORLD_W * dpr); canvas.height = Math.round(WORLD_H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  function buildMuseumBackground() {
+    const c = bgCtx;
+    c.clearRect(0, 0, WORLD_W, WORLD_H);
+
+    // 1. Bright Sunlit Mediterranean & Café Tile Floor (completely fresh look!)
+    const tile = 48;
+    for (let y = 108; y < WORLD_H; y += tile) {
+      const row = Math.floor((y - 108) / tile);
+      for (let x = 0; x < WORLD_W; x += tile) {
+        const col = Math.floor(x / tile);
+        const alt = (row + col) % 2 === 0;
+        c.fillStyle = alt ? '#fdf4e3' : '#f2dbc0';
+        c.fillRect(x, y, tile, tile);
+
+        // Delicate terracotta diamond inlay on tile corners
+        if (col % 2 === 0 && row % 2 === 0) {
+          c.fillStyle = 'rgba(208, 122, 74, 0.22)';
+          c.beginPath();
+          c.moveTo(x + tile, y + tile - 8);
+          c.lineTo(x + tile + 8, y + tile);
+          c.lineTo(x + tile, y + tile + 8);
+          c.lineTo(x + tile - 8, y + tile);
+          c.closePath();
+          c.fill();
+        }
+        c.strokeStyle = 'rgba(182, 134, 88, 0.2)';
+        c.lineWidth = 1;
+        c.strokeRect(x, y, tile, tile);
+      }
+    }
+
+    // Soft sunny wash across floor
+    const sunWash = c.createRadialGradient(WORLD_W * 0.5, 190, 40, WORLD_W * 0.5, 360, 620);
+    sunWash.addColorStop(0, 'rgba(255, 248, 212, 0.42)');
+    sunWash.addColorStop(1, 'rgba(255, 232, 185, 0)');
+    c.fillStyle = sunWash;
+    c.fillRect(0, 108, WORLD_W, WORLD_H - 108);
+
+    // 2. Bright Mediterranean Blue & Gold Mosaic Center Plaza
+    const cx = WORLD_W / 2, cy = 382;
+    c.save();
+    c.fillStyle = 'rgba(102, 70, 38, 0.14)';
+    c.beginPath(); c.arc(cx, cy + 5, 140, 0, Math.PI * 2); c.fill();
+
+    // Outer turquoise ring
+    c.fillStyle = '#2d828c';
+    c.beginPath(); c.arc(cx, cy, 134, 0, Math.PI * 2); c.fill();
+    // Decorative white scalloped ring
+    c.strokeStyle = '#fff8e8'; c.lineWidth = 4;
+    c.setLineDash([12, 10]);
+    c.beginPath(); c.arc(cx, cy, 122, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    // Inner cream medallion
+    c.fillStyle = '#fff8e8';
+    c.beginPath(); c.arc(cx, cy, 108, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#e09a42'; c.lineWidth = 4;
+    c.beginPath(); c.arc(cx, cy, 96, 0, Math.PI * 2); c.stroke();
+
+    // Sunburst rays
+    c.translate(cx, cy);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      c.fillStyle = i % 2 === 0 ? 'rgba(232, 122, 68, 0.25)' : 'rgba(56, 152, 158, 0.2)';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(Math.cos(a - 0.12) * 86, Math.sin(a - 0.12) * 86);
+      c.lineTo(Math.cos(a + 0.12) * 86, Math.sin(a + 0.12) * 86);
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = '#fff8e8';
+    c.beginPath(); c.arc(0, 0, 38, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#d46b3b'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#b84b26';
+    c.font = 'bold 34px "DFKai-SB", "BiauKai", serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('味', 0, 2);
+    c.restore();
+
+    // 3. Sunny Market Wall with Turquoise Tile Wainscoting
+    c.fillStyle = '#fff5e2';
+    c.fillRect(0, 0, WORLD_W, 112);
+
+    // Turquoise ceramic backsplash band
+    c.fillStyle = '#2e808a';
+    c.fillRect(0, 68, WORLD_W, 44);
+    c.strokeStyle = 'rgba(255, 250, 240, 0.28)'; c.lineWidth = 1.5;
+    for (let x = 0; x < WORLD_W; x += 32) {
+      c.beginPath(); c.moveTo(x, 68); c.lineTo(x, 112); c.stroke();
+    }
+    c.beginPath(); c.moveTo(0, 90); c.lineTo(WORLD_W, 90); c.stroke();
+
+    // Scalloped Terracotta-and-Cream Café Awning across top wall!
+    const stripeW = 40;
+    for (let x = 0; x < WORLD_W + stripeW; x += stripeW) {
+      const isCoral = (Math.floor(x / stripeW) % 2) === 0;
+      c.fillStyle = isCoral ? '#de6542' : '#fff7e8';
+      c.fillRect(x, 0, stripeW, 38);
+      c.beginPath();
+      c.arc(x + stripeW / 2, 38, stripeW / 2, 0, Math.PI);
+      c.fill();
+      c.strokeStyle = 'rgba(130, 56, 30, 0.2)'; c.lineWidth = 1;
+      c.beginPath(); c.arc(x + stripeW / 2, 38, stripeW / 2, 0, Math.PI); c.stroke();
+    }
+
+    // Festive colorful street-food bunting pennants under awning
+    const flagCols = ['#f4b942', '#3aa89e', '#e8684a', '#70b85c', '#fff7e6'];
+    c.strokeStyle = '#9c6f3e'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(40, 52); c.quadraticCurveTo(WORLD_W / 2, 74, WORLD_W - 40, 52); c.stroke();
+    for (let i = 1; i < 20; i++) {
+      const u = i / 20;
+      const fx = 40 + (WORLD_W - 80) * u;
+      const fy = (1 - u) * (1 - u) * 52 + 2 * (1 - u) * u * 74 + u * u * 52;
+      c.fillStyle = flagCols[i % flagCols.length];
+      c.beginPath();
+      c.moveTo(fx - 10, fy);
+      c.lineTo(fx + 10, fy);
+      c.lineTo(fx, fy + 18);
+      c.closePath();
+      c.fill();
+    }
+
+    // Fresh white-and-teal trim border around courtyard
+    c.fillStyle = '#c97b42';
+    c.fillRect(0, 0, 34, WORLD_H);
+    c.fillRect(WORLD_W - 34, 0, 34, WORLD_H);
+    c.fillRect(0, WORLD_H - 34, WORLD_W, 34);
+    c.strokeStyle = '#fff5e0'; c.lineWidth = 4;
+    c.strokeRect(34, 112, WORLD_W - 68, WORLD_H - 146);
+
+    // Subtle sunlit diagonal window rays from top-left
+    c.save();
+    const ray = c.createLinearGradient(120, 112, 680, 520);
+    ray.addColorStop(0, 'rgba(255, 250, 225, 0.24)');
+    ray.addColorStop(1, 'rgba(255, 250, 225, 0)');
+    c.fillStyle = ray;
+    c.beginPath(); c.moveTo(140, 112); c.lineTo(420, 112); c.lineTo(860, 620); c.lineTo(480, 620); c.closePath(); c.fill();
+    c.restore();
+  }
+
+  /* =========================================================
+     7. 2.5D CORNER CULINARY OBSTACLES (Walk-near Light Trigger)
+  ========================================================= */
+  function drawZonePlaque(c, cx, cy, label, id, t) {
+    const done = portalDone.has(id), isNear = nearPortalId === id;
+    const text = done ? `✅ ${label}` : `🌀 ${label}`;
+    c.save(); c.font = 'bold 12px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    const w = c.measureText(text).width + 22, pulse = 0.5 + 0.5 * Math.sin(t * 3.6);
+    c.fillStyle = isNear ? 'rgba(34, 96, 86, 0.96)' : 'rgba(42, 27, 15, 0.88)';
+    c.strokeStyle = done ? '#74e39e' : (isNear ? '#a6fff0' : `rgba(246, 207, 115, ${0.42 + pulse * 0.25})`);
+    c.lineWidth = isNear ? 2.4 : 1.5;
+    roundRect(c, cx - w / 2, cy - 12, w, 24, 12); c.fill(); c.stroke();
+    c.fillStyle = done ? '#d8ffe4' : '#fce8b2'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, cx, cy + 0.5); c.restore();
+  }
+
+  function drawPortalAura(c, o, t) {
+    const isNear = nearPortalId === o.id, done = portalDone.has(o.id);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.0 + o.x * 0.01);
+    c.save();
+    if (isNear) {
+      const glow = c.createRadialGradient(o.x + o.w / 2, o.y + o.h / 2, 24, o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) * 0.78);
+      glow.addColorStop(0, done ? 'rgba(130, 240, 175, 0.34)' : 'rgba(255, 232, 145, 0.42)');
+      glow.addColorStop(0.55, 'rgba(120, 235, 215, 0.22)');
+      glow.addColorStop(1, 'rgba(120, 235, 215, 0)');
+      c.fillStyle = glow; roundRect(c, o.x - 42, o.y - 42, o.w + 84, o.h + 84, 38); c.fill();
+    }
+    c.strokeStyle = isNear ? 'rgba(255, 242, 168, 0.95)' : (done ? 'rgba(116, 227, 158, 0.35)' : `rgba(217, 167, 74, ${0.15 + pulse * 0.14})`);
+    c.lineWidth = isNear ? 4 : 1.8;
+    c.setLineDash([8, 6]); c.lineDashOffset = isNear ? -t * 28 : -t * 10;
+    roundRect(c, o.x - 8, o.y - 8, o.w + 16, o.h + 16, 18); c.stroke(); c.restore();
+  }
+
+  function drawObstacleRoti(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.34)'; roundRect(c, o.x + 8, o.y + 16, o.w, o.h, 14); c.fill();
+    c.fillStyle = '#6d4423'; roundRect(c, o.x, o.y + 10, o.w, o.h - 10, 12); c.fill();
+    c.fillStyle = '#8e5c33'; roundRect(c, o.x + 4, o.y + 4, o.w - 8, o.h - 24, 10); c.fill();
+    // Iron griddle (tava)
+    c.fillStyle = '#2d3036'; c.beginPath(); c.ellipse(o.x + 86, o.y + 62, 52, 34, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#555b66'; c.lineWidth = 3; c.stroke();
+    // Golden flatbread on griddle
+    c.fillStyle = '#f2d396'; c.beginPath(); c.ellipse(o.x + 86, o.y + 60, 38, 24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c4833b';
+    c.beginPath(); c.arc(o.x + 74, o.y + 54, 6, 0, Math.PI * 2); c.arc(o.x + 100, o.y + 66, 5, 0, Math.PI * 2); c.fill();
+    // Curry bowl on right
+    c.fillStyle = '#ece3cf'; c.beginPath(); c.ellipse(o.x + 196, o.y + 64, 34, 24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#d96f24'; c.beginPath(); c.ellipse(o.x + 196, o.y + 62, 27, 18, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffcb6b'; c.beginPath(); c.arc(o.x + 188, o.y + 58, 4, 0, Math.PI * 2); c.fill();
+    drawZonePlaque(c, o.x + o.w / 2, o.y - 6, o.label, o.id, t);
+  }
+
+  function drawObstaclePasta(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.34)'; roundRect(c, o.x + 8, o.y + 16, o.w, o.h, 14); c.fill();
+    c.fillStyle = '#5e3a20'; roundRect(c, o.x, o.y + 10, o.w, o.h - 10, 10); c.fill();
+    c.fillStyle = '#e8d7b8'; roundRect(c, o.x + 12, o.y + 18, o.w - 24, o.h - 32, 8); c.fill();
+    // Three sauce jars: Red, White, Green
+    const jars = [
+      { x: o.x + 56, col: '#c93c2e', lbl: '紅' },
+      { x: o.x + 118, col: '#f5e8c4', lbl: '白' },
+      { x: o.x + 180, col: '#3d8f4f', lbl: '青' }
+    ];
+    jars.forEach(j => {
+      c.fillStyle = j.col; roundRect(c, j.x - 19, o.y + 34, 38, 48, 9); c.fill();
+      c.strokeStyle = '#6d4a26'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#d4a145'; roundRect(c, j.x - 15, o.y + 24, 30, 12, 4); c.fill();
+      c.fillStyle = j.lbl === '白' ? '#4f361e' : '#fff8e8';
+      c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(j.lbl, j.x, o.y + 58);
+    });
+    // Pasta dish front
+    c.fillStyle = '#fffaf0'; c.beginPath(); c.ellipse(o.x + 118, o.y + 106, 62, 16, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e6b850'; c.beginPath(); c.ellipse(o.x + 118, o.y + 104, 44, 10, 0, 0, Math.PI * 2); c.fill();
+    drawZonePlaque(c, o.x + o.w / 2, o.y - 6, o.label, o.id, t);
+  }
+
+  function drawObstacleSushi(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.34)'; roundRect(c, o.x + 8, o.y + 16, o.w, o.h, 14); c.fill();
+    c.fillStyle = '#6b4222'; roundRect(c, o.x, o.y + 12, o.w, o.h - 12, 12); c.fill();
+    c.fillStyle = '#c29258'; roundRect(c, o.x + 12, o.y + 20, o.w - 24, o.h - 32, 8); c.fill();
+    // Bamboo rolling mat (makisu)
+    c.fillStyle = '#dfb874'; roundRect(c, o.x + 26, o.y + 38, 112, 66, 6); c.fill();
+    c.strokeStyle = '#996f32'; c.lineWidth = 1.5;
+    for (let lx = o.x + 34; lx < o.x + 134; lx += 10) { c.beginPath(); c.moveTo(lx, o.y + 40); c.lineTo(lx, o.y + 102); c.stroke(); }
+    // Sushi roll on mat
+    c.fillStyle = '#243026'; roundRect(c, o.x + 36, o.y + 56, 86, 30, 12); c.fill();
+    // Cut sushi pieces right side
+    [{ x: o.x + 178, y: o.y + 58 }, { x: o.x + 178, y: o.y + 92 }].forEach(p => {
+      c.fillStyle = '#222b23'; c.beginPath(); c.arc(p.x, p.y, 17, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fffcf2'; c.beginPath(); c.arc(p.x, p.y, 13, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0643b'; c.beginPath(); c.arc(p.x - 3, p.y - 2, 4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3da35d'; c.beginPath(); c.arc(p.x + 4, p.y + 2, 4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f5ca4c'; c.beginPath(); c.arc(p.x + 2, p.y - 4, 3.5, 0, Math.PI * 2); c.fill();
+    });
+    drawZonePlaque(c, o.x + o.w / 2, o.y, o.label, o.id, t);
+  }
+
+  function drawObstacleJar(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.34)'; roundRect(c, o.x + 8, o.y + 16, o.w, o.h, 14); c.fill();
+    c.fillStyle = '#5c3820'; roundRect(c, o.x, o.y + 14, o.w, o.h - 14, 12); c.fill();
+    // Wooden rack + 2 classic ceramic fermentation jars (酉酒罈)
+    const drawJar = (jx, jy, lbl, col) => {
+      c.fillStyle = col; c.beginPath(); c.ellipse(jx, jy + 16, 32, 36, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#3d2412'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#8b3e24'; roundRect(c, jx - 16, jy - 26, 32, 14, 4); c.fill();
+      c.fillStyle = '#f8e6bd'; roundRect(c, jx - 16, jy + 2, 32, 26, 4); c.fill();
+      c.fillStyle = '#8f2419'; c.font = 'bold 16px "DFKai-SB", "BiauKai", serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(lbl, jx, jy + 15);
+    };
+    drawJar(o.x + 74, o.y + 68, '醬', '#6b4228');
+    drawJar(o.x + 166, o.y + 68, '醋', '#4a3a31');
+    drawZonePlaque(c, o.x + o.w / 2, o.y, o.label, o.id, t);
+  }
+
+  /* =========================================================
+     8. EXHIBIT ICONS & PLAYER
+  ========================================================= */
+  function drawItemIcon(c, id, x, y) {
+    c.save(); c.translate(x, y);
+    switch (id) {
+      case 'A1': c.fillStyle = '#fff3d6'; roundRect(c, -13, -10, 26, 20, 4); c.fill(); c.strokeStyle = '#c97b28'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(-12, -8); c.lineTo(0, 2); c.lineTo(12, -8); c.stroke(); break;
+      case 'A2': c.fillStyle = '#f2d396'; c.beginPath(); c.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#c4833b'; c.beginPath(); c.arc(-5, -2, 3, 0, Math.PI * 2); c.arc(6, 3, 2.5, 0, Math.PI * 2); c.fill(); break;
+      case 'A3': c.fillStyle = '#ece3cf'; c.beginPath(); c.arc(0, 2, 13, 0, Math.PI * 2); c.fill(); c.fillStyle = '#d96f24'; c.beginPath(); c.arc(0, 2, 10, 0, Math.PI * 2); c.fill(); break;
+      case 'B1': c.fillStyle = '#f2c14e'; c.beginPath(); c.moveTo(-12, -8); c.lineTo(-2, 0); c.lineTo(-12, 8); c.closePath(); c.fill(); c.beginPath(); c.moveTo(12, -8); c.lineTo(2, 0); c.lineTo(12, 8); c.closePath(); c.fill(); c.fillRect(-3, -4, 6, 8); break;
+      case 'B2': ['#c93c2e', '#f5e8c4', '#3d8f4f'].forEach((col, i) => { c.fillStyle = col; roundRect(c, -14 + i * 10, -10, 8, 22, 3); c.fill(); c.strokeStyle = '#6d4a26'; c.lineWidth = 1; c.stroke(); }); break;
+      case 'B3': c.fillStyle = '#ff6b57'; c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('啊', 0, 1); break;
+      case 'C1': c.fillStyle = '#dfb874'; roundRect(c, -13, -10, 26, 20, 4); c.fill(); c.fillStyle = '#243026'; roundRect(c, -10, -4, 20, 9, 4); c.fill(); break;
+      case 'C2': c.fillStyle = '#6b4228'; c.beginPath(); c.ellipse(0, 3, 11, 12, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#f8e6bd'; c.font = 'bold 12px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('酉', 0, 4); break;
+      case 'C3': c.fillStyle = '#3b829e'; roundRect(c, -14, -10, 28, 20, 5); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('句', 0, 1); break;
+      case 'C4': c.fillStyle = '#fff6e0'; roundRect(c, -14, -10, 28, 20, 3); c.fill(); c.strokeStyle = '#2f9674'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#e0643b'; c.beginPath(); c.arc(-5, 0, 4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2f9674'; c.fillRect(3, -5, 7, 10); break;
+    }
+    c.restore();
+  }
+
+  function drawPlayer(c, t) {
+    const { x, y, facing, walkPhase, moving } = player;
+    const bob = moving ? Math.abs(Math.sin(walkPhase)) * 4 : Math.sin(t * 2.5) * 1.4;
+    const legSwing = moving ? Math.sin(walkPhase) * 6 : 0;
+    c.fillStyle = 'rgba(26, 12, 4, 0.34)'; c.beginPath(); c.ellipse(x, y + 16, 18, 8.5, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(x, y - bob);
+    c.fillStyle = '#3d2c1e'; roundRect(c, -9 + legSwing * 0.6, 5, 7, 13, 3); c.fill(); roundRect(c, 2 - legSwing * 0.6, 5, 7, 13, 3); c.fill();
+    c.fillStyle = '#c84b3e'; roundRect(c, -13, -13, 26, 22, 8); c.fill();
+    c.fillStyle = '#fff8e8'; roundRect(c, -9, -11, 18, 18, 4); c.fill(); // Cute little chef apron!
+    c.fillStyle = '#fde0c2'; c.beginPath(); c.arc(0, -22, 11.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2b1b10'; c.beginPath(); c.arc(-3.5 + facing * 1.5, -22, 1.8, 0, Math.PI * 2); c.arc(3.5 + facing * 1.5, -22, 1.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(235, 115, 105, 0.38)'; c.beginPath(); c.ellipse(-6 + facing * 1.5, -19, 2.5, 1.5, 0, 0, Math.PI * 2); c.ellipse(6 + facing * 1.5, -19, 2.5, 1.5, 0, 0, Math.PI * 2); c.fill();
+    // Little chef hat
+    c.fillStyle = '#fffaf0'; c.strokeStyle = '#d4c3a3'; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(-5, -35, 6, 0, Math.PI * 2); c.arc(5, -35, 6, 0, Math.PI * 2); c.arc(0, -38, 7, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillRect(-10, -33, 20, 6);
+
+    const lx = facing * 16, ly = -4;
+    const lg = c.createRadialGradient(lx, ly, 2, lx, ly, 24);
+    lg.addColorStop(0, 'rgba(255, 242, 175, 0.95)'); lg.addColorStop(0.45, 'rgba(255, 200, 90, 0.4)'); lg.addColorStop(1, 'rgba(255, 180, 60, 0)');
+    c.fillStyle = lg; c.beginPath(); c.arc(lx, ly, 24, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3d2a16'; c.fillRect(lx - 4, ly - 6, 8, 2); c.fillStyle = '#fff3b0'; roundRect(c, lx - 3.5, ly - 4, 7, 8, 2); c.fill();
+    c.restore();
+  }
+
+  /* =========================================================
+     9. MOVEMENT, COLLISION & PROXIMITY
+  ========================================================= */
+  function clampAndResolveObstacles(nx, ny) {
+    const r = player.r;
+    let x = Math.max(FLOOR_BOUNDS.left + r, Math.min(FLOOR_BOUNDS.right - r, nx));
+    let y = Math.max(FLOOR_BOUNDS.top + r, Math.min(FLOOR_BOUNDS.bottom - r, ny));
+    for (const o of OBSTACLES) {
+      const cx = Math.max(o.x, Math.min(x, o.x + o.w)), cy = Math.max(o.y, Math.min(y, o.y + o.h));
+      const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
+      if (d2 < r * r) {
+        if (d2 > 0.0001) { const d = Math.sqrt(d2); x += (dx / d) * (r - d); y += (dy / d) * (r - d); }
+        else { x = o.x - r; }
+      }
+    }
+    return { x, y };
+  }
+  function distToRect(px, py, r) { return Math.hypot(px - Math.max(r.x, Math.min(px, r.x + r.w)), py - Math.max(r.y, Math.min(py, r.y + r.h))); }
+
+  function updateMovement(dt) {
+    if (!started || modalOpen) { player.moving = false; return; }
+    let dx = 0, dy = 0;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) dx -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) dx += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) dy -= 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) dy += 1;
+    if (joyVec.active) { dx += joyVec.x; dy += joyVec.y; }
+
+    const len = Math.hypot(dx, dy);
+    if (len > 0.08) {
+      const mag = Math.min(1, len);
+      player.moving = true;
+      if (Math.abs(dx) > 0.1) player.facing = dx >= 0 ? 1 : -1;
+      player.walkPhase += dt * 11 * mag;
+      const res = clampAndResolveObstacles(player.x + (dx / len) * mag * player.speed * dt, player.y + (dy / len) * mag * player.speed * dt);
+      player.x = res.x; player.y = res.y; sfx.step();
+    } else player.moving = false;
+
+    let bestItem = null, bestItemDist = 76;
+    for (const it of items) { if (!it.solved) { const d = Math.hypot(player.x - it.x, player.y - it.y); if (d < bestItemDist) { bestItemDist = d; bestItem = it; } } }
+    nearObjectId = bestItem ? bestItem.q.id : null;
+
+    let bestPortal = null, bestPortalDist = 56;
+    for (const o of OBSTACLES) { const d = distToRect(player.x, player.y, o); if (d < bestPortalDist) { bestPortalDist = d; bestPortal = o; } }
+    nearPortalId = bestPortal ? bestPortal.id : null;
+
+    if (bestItem) {
+      interactBtn.classList.remove('portal-mode'); interactBtn.textContent = `✨ 檢視「${bestItem.q.itemName}」`; interactBtn.classList.add('show');
+    } else if (bestPortal) {
+      interactBtn.classList.add('portal-mode'); interactBtn.textContent = `🌀 ${bestPortal.portalLabel}`; interactBtn.classList.add('show');
+    } else interactBtn.classList.remove('show', 'portal-mode');
+  }
+
+  /* =========================================================
+     10. PARTICLES & MAIN RENDER LOOP
+  ========================================================= */
+  function spawnBurst(x, y, color, count = 18) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4, spd = 70 + Math.random() * 140;
+      burstParticles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 35, r: 2.5 + Math.random() * 3.5, life: 0.55 + Math.random() * 0.45, color });
+    }
+  }
+  function spawnFlyingPuzzle(sx, sy, branch) {
+    flyingPuzzles.push({ sx, sy, tx: WORLD_W - 140, ty: 52, t: 0, dur: 0.92, color: BRANCH_COLORS[branch].main, light: BRANCH_COLORS[branch].light });
+  }
+
+  function updateEffects(dt) {
+    for (const m of dustMotes) {
+      m.x += m.vx * dt; m.y += m.vy * dt; m.phase += dt * 1.4;
+      if (m.y < 80) { m.y = WORLD_H - 46; m.x = 60 + Math.random() * (WORLD_W - 120); }
+      if (m.x < 40) m.x = WORLD_W - 40; if (m.x > WORLD_W - 40) m.x = 40;
+    }
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const p = burstParticles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 180 * dt;
+      if (p.life <= 0) burstParticles.splice(i, 1);
+    }
+    for (let i = flyingPuzzles.length - 1; i >= 0; i--) {
+      const fp = flyingPuzzles[i]; fp.t += dt / fp.dur;
+      if (fp.t >= 1) { flyingPuzzles.splice(i, 1); sfx.puzzleArrive(); updateHUD(true); checkAllCompleted(); }
+    }
+  }
+
+  let lastTs = 0;
+  function renderFrame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts; const t = ts / 1000;
+    updateMovement(dt); updateEffects(dt);
+    ctx.drawImage(bgCache, 0, 0);
+
+    drawObstacleRoti(ctx, OBSTACLES[0], t);
+    drawObstaclePasta(ctx, OBSTACLES[1], t);
+    drawObstacleSushi(ctx, OBSTACLES[2], t);
+    drawObstacleJar(ctx, OBSTACLES[3], t);
+
+    for (const it of items) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + it.pulseOffset);
+      const isNear = !it.solved && nearObjectId === it.q.id, bc = BRANCH_COLORS[it.q.branch];
+      ctx.save(); ctx.translate(it.x, it.y);
+      if (!it.solved) {
+        const haloR = 34 + pulse * 10 + (isNear ? 8 : 0);
+        const hg = ctx.createRadialGradient(0, 0, 8, 0, 0, haloR);
+        hg.addColorStop(0, 'rgba(255, 224, 115, 0.72)'); hg.addColorStop(0.55, bc.glow); hg.addColorStop(1, 'rgba(255, 200, 80, 0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = isNear ? '#fff4b8' : `rgba(255, 220, 110, ${0.45 + pulse * 0.45})`;
+        ctx.lineWidth = isNear ? 3 : 2; ctx.beginPath(); ctx.arc(0, 0, 26 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 246, 220, 0.92)'; ctx.strokeStyle = bc.main; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawItemIcon(ctx, it.q.id, 0, 0);
+        ctx.fillStyle = bc.main; roundRect(ctx, -15, -34, 30, 15, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.q.id, 0, -26.2);
+        if (isNear) {
+          ctx.font = 'bold 12px "Noto Sans TC", sans-serif'; const lw = ctx.measureText(it.q.itemName).width + 16;
+          ctx.fillStyle = 'rgba(38, 24, 12, 0.92)'; ctx.strokeStyle = '#f8d87d'; ctx.lineWidth = 1.5;
+          roundRect(ctx, -lw / 2, 26, lw, 22, 11); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffefbf'; ctx.fillText(it.q.itemName, 0, 37.5);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(222, 232, 218, 0.72)'; ctx.strokeStyle = '#3a9964'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.52; drawItemIcon(ctx, it.q.id, 0, 0); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#2e8b57'; ctx.strokeStyle = '#e7ffef'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(14, -14, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(9, -14); ctx.lineTo(13, -10); ctx.lineTo(19, -18); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const plg = ctx.createRadialGradient(player.x, player.y, 12, player.x, player.y, 132);
+    plg.addColorStop(0, 'rgba(255, 226, 138, 0.30)'); plg.addColorStop(1, 'rgba(255, 195, 80, 0)');
+    ctx.fillStyle = plg; ctx.beginPath(); ctx.arc(player.x, player.y, 132, 0, Math.PI * 2); ctx.fill();
+    drawPlayer(ctx, t);
+
+    for (const m of dustMotes) {
+      ctx.fillStyle = `rgba(255, 232, 152, ${(m.alpha * (0.65 + 0.35 * Math.sin(m.phase))).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const p of burstParticles) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    for (const fp of flyingPuzzles) {
+      const e = 1 - Math.pow(1 - fp.t, 3), cx = (fp.sx + fp.tx) / 2 - 40, cy = Math.min(fp.sy, fp.ty) - 120;
+      const fx = (1 - e) * (1 - e) * fp.sx + 2 * (1 - e) * e * cx + e * e * fp.tx;
+      const fy = (1 - e) * (1 - e) * fp.sy + 2 * (1 - e) * e * cy + e * e * fp.ty;
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(e * Math.PI * 2); ctx.scale(1.15 - e * 0.45, 1.15 - e * 0.45);
+      ctx.fillStyle = fp.color; ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 2; roundRect(ctx, -12, -12, 24, 24, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧩', 0, 1); ctx.restore();
+    }
+
+    const vig = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.48, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.68);
+    vig.addColorStop(0, 'rgba(255, 240, 210, 0)'); vig.addColorStop(1, 'rgba(128, 76, 36, 0.18)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    if (currentRealm) updateAndDrawRealm(dt, t);
+    requestAnimationFrame(renderFrame);
+  }
+
+  /* =========================================================
+     11. QUESTION MODAL (Randomized Options + Passage on Wrong!)
+  ========================================================= */
+  const qBranchBadge = document.getElementById('qBranchBadge');
+  const qLevelBadge = document.getElementById('qLevelBadge');
+  const qTitle = document.getElementById('qTitle');
+  const qText = document.getElementById('qText');
+  const bonusRow = document.getElementById('bonusRow');
+  const bonusBtn = document.getElementById('bonusBtn');
+  const bonusBox = document.getElementById('bonusBox');
+  const optionsList = document.getElementById('optionsList');
+  const feedbackBox = document.getElementById('feedbackBox');
+  const passageBox = document.getElementById('passageBox');
+  const passageText = document.getElementById('passageText');
+
+  function openQuestion(id) {
+    const item = items.find(it => it.q.id === id); if (!item || item.solved) return;
+    sfx.unlock(); sfx.openModal(); activeQuestionId = id; modalOpen = true;
+    const q = item.q;
+    qBranchBadge.className = `badge badge-${q.branch}`; qBranchBadge.textContent = `支線 ${q.branch} ・ ${q.id}`;
+    qLevelBadge.textContent = q.level; qTitle.textContent = `🔎 ${q.itemName}`; qText.textContent = q.question;
+
+    activeDisplayedOptions = shuffle(q.options.map((text, origIdx) => ({ text, origIdx })));
+    bonusBox.classList.remove('show'); bonusBox.textContent = '';
+
+    if (q.bonusItem && inventory.has(q.bonusItem)) {
+      const meta = ITEM_META[q.bonusItem], used = usedBonusSet.has(q.id);
+      bonusRow.style.display = 'block'; bonusBtn.disabled = used;
+      bonusBtn.textContent = used ? `${meta.icon} 已使用「${q.bonusItem}」` : `${meta.icon} 使用 [${q.bonusItem}] 獲得提示`;
+      if (used) { bonusBox.textContent = q.bonusEffect; bonusBox.classList.add('show'); }
+      bonusBtn.onclick = () => {
+        if (usedBonusSet.has(q.id)) return;
+        usedBonusSet.add(q.id); sfx.useBonus();
+        bonusBtn.disabled = true; bonusBtn.textContent = `${meta.icon} 已使用「${q.bonusItem}」`;
+        bonusBox.textContent = q.bonusEffect; bonusBox.classList.add('show');
+        if (q.bonusItem === '紅色濾鏡片') {
+          const wrongPos = activeDisplayedOptions.map((o, di) => ({ di, oi: o.origIdx })).filter(x => x.oi !== q.answerIndex);
+          const pick = wrongPos[Math.floor(Math.random() * wrongPos.length)];
+          eliminatedOrigMap[q.id] = pick.oi;
+          const btn = optionsList.querySelector(`[data-display="${pick.di}"]`);
+          if (btn) { btn.classList.add('eliminated'); btn.disabled = true; }
+        }
+      };
+    } else bonusRow.style.display = 'none';
+
+    const letters = ['A', 'B', 'C', 'D']; optionsList.innerHTML = '';
+    const elimOrig = eliminatedOrigMap[q.id];
+    activeDisplayedOptions.forEach((opt, di) => {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-btn';
+      btn.dataset.display = String(di);
+      btn.innerHTML = `<span class="opt-letter">${letters[di]}</span><span>${opt.text}</span>`;
+      if (elimOrig !== undefined && opt.origIdx === elimOrig && opt.origIdx !== q.answerIndex) { btn.classList.add('eliminated'); btn.disabled = true; }
+      btn.addEventListener('click', () => handleAnswer(item, opt.origIdx, btn));
+      optionsList.appendChild(btn);
+    });
+    feedbackBox.className = 'feedback-box'; feedbackBox.textContent = '';
+    passageBox.classList.remove('show'); passageText.textContent = '';
+    questionOverlay.classList.remove('hidden');
+  }
+
+  function handleAnswer(item, origIdx, btn) {
+    const q = item.q; if (btn.disabled || item.solved) return; sfx.unlock();
+    if (origIdx === q.answerIndex) {
+      btn.classList.add('correct'); Array.from(optionsList.querySelectorAll('button')).forEach(b => b.disabled = true);
+      sfx.correct(); item.solved = true; solvedSet.add(q.id); passageBox.classList.remove('show');
+      let rewardMsg = '';
+      if (q.rewardItem && !inventory.has(q.rewardItem)) {
+        inventory.add(q.rewardItem); renderInventory(q.rewardItem); setTimeout(() => sfx.gainItem(), 220);
+        rewardMsg = ` 並獲得新道具「${ITEM_META[q.rewardItem].icon} ${q.rewardItem}」！`;
+      }
+      feedbackBox.className = 'feedback-box show success';
+      feedbackBox.textContent = `🎉 答對了！成功解開「${q.itemName}」獲得勇氣拼圖！${rewardMsg}`;
+      spawnBurst(item.x, item.y, BRANCH_COLORS[q.branch].light, 22); spawnFlyingPuzzle(item.x, item.y, q.branch);
+      setTimeout(() => { closeQuestion(); if (rewardMsg) showToast(`✨ 獲得道具：${ITEM_META[q.rewardItem].icon} ${q.rewardItem}`, 3000); }, q.rewardItem ? 1150 : 820);
+    } else {
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); sfx.wrong();
+      feedbackBox.className = 'feedback-box show warn';
+      feedbackBox.textContent = `💛 這個答案還不對喔，別氣餒！小提示：${q.hint}`;
+      passageText.textContent = PASSAGES[q.id] || q.hint; passageBox.classList.add('show');
+    }
+  }
+
+  function closeQuestion() { questionOverlay.classList.add('hidden'); modalOpen = false; activeQuestionId = null; }
+  document.getElementById('qCloseBtn').addEventListener('click', closeQuestion);
+  questionOverlay.addEventListener('click', (e) => { if (e.target === questionOverlay && !items.find(it => it.q.id === activeQuestionId && it.solved)) closeQuestion(); });
+
+  /* =========================================================
+     12. FOUR REALISTIC CULINARY OTHERWORLD REALMS
+  ========================================================= */
+  const realmCanvas = document.getElementById('realmCanvas');
+  const rctx = realmCanvas.getContext('2d');
+  const realmTitle = document.getElementById('realmTitle');
+  const realmProgress = document.getElementById('realmProgress');
+  const realmPickRow = document.getElementById('realmPickRow');
+  const realmStory = document.getElementById('realmStory');
+  const realmControls = document.getElementById('realmControls');
+
+  // --- Realm 1: Indian Roti Workshop (4 authentic steps) ---
+  const ROTI_STEPS = [
+    { btn: '1️⃣ 在桌面拍打揉展麵皮', text: '【第 1 步】先把揉好醒發的麵團放在桌面輕輕拍打，讓它延展開來！' },
+    { btn: '2️⃣ 向空中拋甩拉成又大又薄', text: '【第 2 步】就像課文中的特技表演！拋甩離心力會讓小小麵皮漸漸變得又大又薄！' },
+    { btn: '3️⃣ 放上熱鐵板烙熟', text: '【第 3 步】將薄薄的餅皮放上熱鐵板烙一下，表面冒出金黃焦香斑點，口感又香又Q軟！' },
+    { btn: '4️⃣ 沾取咖哩／夾入食材', text: '【第 4 步】完成啦！印度甩餅可以撕下來沾香濃咖哩，也可以將食材和醬料夾在餅皮中享用！' }
+  ];
+  let rotiStep = 0, rotiSpin = 0;
+
+  function openRotiUI() {
+    realmProgress.textContent = `步驟進度：${rotiStep} / 4`;
+    realmStory.textContent = rotiStep === 0 ? '歡迎來到印度甩餅手作坊！請依序點擊正確的 4 個製作步驟，親手完成香噴噴的印度甩餅！' : ROTI_STEPS[rotiStep - 1].text;
+    const done = rotiStep >= 4;
+    realmControls.innerHTML = `
+      <button class="action-btn-warm" id="rotiNextBtn" ${done ? 'disabled' : ''}>${done ? '✅ 印度甩餅完成！' : ROTI_STEPS[rotiStep].btn}</button>
+      <button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>${done ? '🎉 返回探索館' : `再完成 ${4 - rotiStep} 步即可返回`}</button>
+    `;
+    const nb = document.getElementById('rotiNextBtn');
+    if (nb) nb.onclick = () => {
+      if (rotiStep >= 4) return;
+      rotiStep++; rotiSpin = 1.0;
+      if (rotiStep === 3) sfx.sizzle(); else sfx.gainItem();
+      if (rotiStep >= 4) { portalDone.add('roti'); updateHUD(true); sfx.correct(); }
+      openRotiUI();
+    };
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // --- Realm 2: Pasta Museum (3 authentic shapes & sauces) ---
+  const PASTA_INFO = [
+    { id: 'farfalle', name: '🎀 蝴蝶麵 × 紅醬', x: 165, text: '【蝴蝶麵 Farfalle × 紅醬】酸甜的番茄紅醬搭配摺皺造型的蝴蝶麵，摺縫處特別容易沾附濃郁醬汁喔！' },
+    { id: 'ruote',    name: '🛞 車輪麵 × 白醬', x: 390, text: '【車輪麵 Ruote × 白醬】濃郁的奶油白醬滑進車輪麵的小孔洞裡，每一口都能吃到滿滿奶香！' },
+    { id: 'orecchiette', name: '👂 貓耳朵麵 × 青醬', x: 615, text: '【貓耳朵麵 Orecchiette × 青醬】像小碗一樣凹陷的貓耳朵麵，正好可以兜住充滿九層塔／羅勒香氣的青醬！' }
+  ];
+  let pastaSeen = new Set(), activePasta = null;
+
+  function openPastaUI() {
+    const done = pastaSeen.size === 3;
+    realmProgress.textContent = `觀察進度：${pastaSeen.size} / 3`;
+    realmStory.textContent = activePasta ? PASTA_INFO.find(p => p.id === activePasta).text : '歡迎來到義大利麵博物館！請點擊下方（或畫面中）3 種造型義大利麵，認識它們搭配紅／白／青醬的祕密！';
+    realmPickRow.style.display = 'flex';
+    realmPickRow.innerHTML = PASTA_INFO.map(p => `<button class="pick-btn ${pastaSeen.has(p.id) ? 'done' : ''}" data-id="${p.id}">${pastaSeen.has(p.id) ? '✅ ' : ''}${p.name}</button>`).join('');
+    realmPickRow.querySelectorAll('button').forEach(b => b.onclick = () => {
+      activePasta = b.dataset.id; const fresh = !pastaSeen.has(activePasta); pastaSeen.add(activePasta);
+      if (fresh) sfx.gainItem(); else sfx.openModal();
+      if (pastaSeen.size === 3) { portalDone.add('pasta'); updateHUD(true); }
+      openPastaUI();
+    });
+    realmControls.innerHTML = `<button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>${done ? '🎉 觀察完畢！返回探索館' : `再觀察 ${3 - pastaSeen.size} 種即可返回`}</button>`;
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // --- Realm 3: Japanese Sushi Rolling (4 authentic steps) ---
+  const SUSHI_STEPS = [
+    { btn: '1️⃣ 竹簾平鋪海苔', text: '【第 1 步】在竹製壽司捲簾上平鋪一張海苔（光滑面朝下、粗糙面朝上好黏飯）。' },
+    { btn: '2️⃣ 均勻鋪上醋飯', text: '【第 2 步】把酸酸甜甜的醋飯均勻鋪平，海苔最上方記得留白約 2 公分才好收邊！' },
+    { btn: '3️⃣ 放上喜愛食材', text: '【第 3 步】放上小黃瓜、玉子燒與紅蘿蔔等現有食材——就像課本說的「珍惜食物不浪費」！' },
+    { btn: '4️⃣ 捲起定型切塊', text: '【第 4 步】提起竹簾邊緣向前緊密捲起、定型後切塊，香噴噴的日本壽司大功告成！' }
+  ];
+  let sushiStep = 0;
+
+  function openSushiUI() {
+    const done = sushiStep >= 4;
+    realmProgress.textContent = `製作進度：${sushiStep} / 4`;
+    realmStory.textContent = sushiStep === 0 ? '歡迎來到壽司職人體驗台！請依照真實做法，依序點擊完成 4 個捲壽司步驟！' : SUSHI_STEPS[sushiStep - 1].text;
+    realmControls.innerHTML = `
+      <button class="action-btn-warm" id="sushiNextBtn" ${done ? 'disabled' : ''}>${done ? '✅ 壽司捲完成！' : SUSHI_STEPS[sushiStep].btn}</button>
+      <button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>${done ? '🎉 返回探索館' : `再完成 ${4 - sushiStep} 步即可返回`}</button>
+    `;
+    const nb = document.getElementById('sushiNextBtn');
+    if (nb) nb.onclick = () => {
+      if (sushiStep >= 4) return;
+      sushiStep++; sfx.gainItem();
+      if (sushiStep >= 4) { portalDone.add('sushi'); updateHUD(true); sfx.correct(); }
+      openSushiUI();
+    };
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // --- Realm 4: 酉 Radical Fermentation Workshop (3 authentic quizzes) ---
+  const JAR_TASKS = [
+    { ch: '醬', word: '醬料、醬油', q: '煮麵需要加入「＿＿＿＿」，這個字和酒罈（酉部）有關！', opts: ['醬', '將', '漿'] },
+    { ch: '醋', word: '黑醋、加油添醋', q: '拌壽司飯要用酸酸的「＿＿＿＿」，它是釀造出來的調味品！', opts: ['醋', '錯', '措'] },
+    { ch: '配', word: '調配、配合', q: '依照一定比例把糖、鹽、黑醋「調＿＿」成獨門醬料！', opts: ['配', '記', '己'] }
+  ];
+  let jarIdx = 0;
+
+  function openJarUI() {
+    const done = jarIdx >= JAR_TASKS.length;
+    realmProgress.textContent = `認字進度：${jarIdx} / ${JAR_TASKS.length}`;
+    if (done) {
+      realmPickRow.style.display = 'none';
+      realmStory.textContent = '太棒了！「酉」原本是像酒罈一樣的釀酒容器，所以「醬、醋、配、醒」都是酉部字喔！';
+    } else {
+      const task = JAR_TASKS[jarIdx];
+      realmStory.textContent = `【酉部字源小任務 ${jarIdx + 1}/3】${task.q}`;
+      realmPickRow.style.display = 'flex';
+      realmPickRow.innerHTML = shuffle(task.opts).map(ch => `<button class="pick-btn" data-ch="${ch}">${ch}</button>`).join('');
+      realmPickRow.querySelectorAll('button').forEach(b => b.onclick = () => {
+        if (b.dataset.ch === task.ch) {
+          sfx.correct(); jarIdx++;
+          if (jarIdx >= JAR_TASKS.length) { portalDone.add('jar'); updateHUD(true); }
+          openJarUI();
+        } else {
+          sfx.wrong(); b.classList.add('wrong');
+          realmStory.textContent = `再找找看！左邊有「酉」（像酒罈形狀）的字才是「${task.word}」的正確字喔！`;
+        }
+      });
+    }
+    realmControls.innerHTML = `<button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>${done ? '🎉 認識完畢！返回探索館' : `再完成 ${JAR_TASKS.length - jarIdx} 題即可返回`}</button>`;
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  function openRealm(id) {
+    sfx.unlock(); sfx.portalWhoosh(); sfx.setMode(id); currentRealm = id; modalOpen = true;
+    realmPickRow.style.display = 'none';
+    if (id === 'roti') { rotiStep = 0; rotiSpin = 0; realmTitle.textContent = '🫓 印度甩餅手作坊'; openRotiUI(); }
+    else if (id === 'pasta') { pastaSeen.clear(); activePasta = null; realmTitle.textContent = '🍝 義大利麵博物館'; openPastaUI(); }
+    else if (id === 'sushi') { sushiStep = 0; realmTitle.textContent = '🍣 壽司職人體驗台'; openSushiUI(); }
+    else if (id === 'jar') { jarIdx = 0; realmTitle.textContent = '🏺 酉部醬料工坊'; openJarUI(); }
+    realmOverlay.classList.remove('hidden');
+  }
+  function closeRealm() {
+    realmOverlay.classList.add('hidden'); currentRealm = null; modalOpen = false; sfx.setMode('hall');
+    updateHUD(); checkAllCompleted();
+  }
+  document.getElementById('realmCloseBtn').addEventListener('click', closeRealm);
+
+  realmCanvas.addEventListener('pointerdown', (e) => {
+    if (currentRealm !== 'pasta') return;
+    const rect = realmCanvas.getBoundingClientRect();
+    const rx = ((e.clientX - rect.left) / rect.width) * realmCanvas.width;
+    for (const p of PASTA_INFO) {
+      if (Math.abs(rx - p.x) < 95) {
+        activePasta = p.id; const fresh = !pastaSeen.has(p.id); pastaSeen.add(p.id);
+        if (fresh) sfx.gainItem(); else sfx.openModal();
+        if (pastaSeen.size === 3) { portalDone.add('pasta'); updateHUD(true); }
+        openPastaUI(); break;
+      }
+    }
+  });
+
+  function updateAndDrawRealm(dt, t) {
+    const c = rctx, W = realmCanvas.width, H = realmCanvas.height;
+    c.clearRect(0, 0, W, H);
+
+    if (currentRealm === 'roti') {
+      rotiSpin = Math.max(0, rotiSpin - dt * 1.4);
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#5a361f'); bg.addColorStop(1, '#331e11');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      // Warm kitchen table / griddle
+      c.fillStyle = '#8b5e36'; c.fillRect(0, 290, W, 110);
+      if (rotiStep >= 3) {
+        c.fillStyle = '#26292f'; c.beginPath(); c.ellipse(W / 2, 298, 170, 56, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#606673'; c.lineWidth = 5; c.stroke();
+      }
+      // Roti dough evolving across 4 authentic steps
+      c.save();
+      const liftY = rotiStep === 2 ? -Math.sin(rotiSpin * Math.PI) * 115 - 65 : 0;
+      c.translate(W / 2, 232 + liftY);
+      c.rotate(rotiStep === 2 ? rotiSpin * Math.PI * 3 : 0);
+      const rx = rotiStep === 0 ? 58 : (rotiStep === 1 ? 82 : 128);
+      const ry = rotiStep === 0 ? 44 : (rotiStep === 1 ? 36 : 48);
+      c.fillStyle = rotiStep >= 3 ? '#f0ca86' : '#fae8c8';
+      c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#c48f48'; c.lineWidth = 3; c.stroke();
+      if (rotiStep >= 3) {
+        c.fillStyle = '#b9722a';
+        [[-52, -12, 14], [38, 10, 12], [-8, 16, 10], [64, -14, 9]].forEach(([bx, by, br]) => { c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill(); });
+      }
+      c.restore();
+      if (rotiStep >= 4) {
+        // Curry bowl beside flatbread
+        c.fillStyle = '#f2e8d2'; c.beginPath(); c.ellipse(600, 300, 68, 36, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#d96b20'; c.beginPath(); c.ellipse(600, 294, 56, 26, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffdf88'; c.font = 'bold 20px "Noto Sans TC", sans-serif'; c.textAlign = 'center';
+        c.fillText('咖哩沾醬！', 600, 235);
+      }
+    }
+
+    else if (currentRealm === 'pasta') {
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fcf2dc'); bg.addColorStop(1, '#e8d2ab');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      PASTA_INFO.forEach((p, i) => {
+        const done = pastaSeen.has(p.id), sel = activePasta === p.id;
+        c.strokeStyle = done ? '#2e8b57' : (sel ? '#d97b29' : 'rgba(190,145,70,0.45)');
+        c.lineWidth = sel ? 5 : 3;
+        c.fillStyle = '#fffcf5'; c.beginPath(); c.arc(p.x, 192, 86, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Sauce pool
+        const sauceCol = i === 0 ? '#cf3f30' : (i === 1 ? '#f5e8c2' : '#3d8f4e');
+        c.fillStyle = sauceCol; c.beginPath(); c.arc(p.x, 192, 66, 0, Math.PI * 2); c.fill();
+        // Authentic pasta silhouette
+        c.fillStyle = '#f5c75d'; c.strokeStyle = '#b57b1b'; c.lineWidth = 2;
+        if (i === 0) { // Butterfly / Farfalle
+          c.beginPath(); c.moveTo(p.x - 42, 168); c.lineTo(p.x, 192); c.lineTo(p.x - 42, 216); c.closePath(); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(p.x + 42, 168); c.lineTo(p.x, 192); c.lineTo(p.x + 42, 216); c.closePath(); c.fill(); c.stroke();
+        } else if (i === 1) { // Wagon wheel / Ruote
+          c.beginPath(); c.arc(p.x, 192, 34, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = sauceCol;
+          for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; c.beginPath(); c.arc(p.x + Math.cos(a) * 18, 192 + Math.sin(a) * 18, 7, 0, Math.PI * 2); c.fill(); }
+        } else { // Little ear / Orecchiette
+          c.beginPath(); c.arc(p.x, 192, 32, 0.2, Math.PI * 1.85); c.quadraticCurveTo(p.x - 4, 192, p.x + 30, 198); c.fill(); c.stroke();
+        }
+        c.fillStyle = done ? '#1e6e42' : '#4f3114';
+        c.font = 'bold 17px "Noto Sans TC", sans-serif'; c.textAlign = 'center';
+        c.fillText(`${done ? '✅ ' : ''}${p.name}`, p.x, 322);
+      });
+    }
+
+    else if (currentRealm === 'sushi') {
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f3e7d0'); bg.addColorStop(1, '#d1b588');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      // Wooden counter & bamboo mat
+      c.fillStyle = '#c99658'; roundRect(c, 160, 74, 460, 260, 14); c.fill();
+      c.fillStyle = '#e3be7a'; roundRect(c, 200, 96, 380, 216, 8); c.fill();
+      c.strokeStyle = '#9c7134'; c.lineWidth = 2;
+      for (let x = 216; x < 576; x += 18) { c.beginPath(); c.moveTo(x, 96); c.lineTo(x, 312); c.stroke(); }
+
+      if (sushiStep >= 1 && sushiStep < 4) {
+        c.fillStyle = '#222d24'; roundRect(c, 236, 118, 308, 172, 6); c.fill(); // Nori sheet
+      }
+      if (sushiStep >= 2 && sushiStep < 4) {
+        c.fillStyle = '#fffdf5'; roundRect(c, 246, 148, 288, 134, 8); c.fill(); // Sushi vinegar rice leaving top edge clear!
+      }
+      if (sushiStep >= 3 && sushiStep < 4) {
+        c.fillStyle = '#3da35d'; roundRect(c, 256, 186, 268, 18, 6); c.fill(); // Cucumber
+        c.fillStyle = '#f5ca4c'; roundRect(c, 256, 208, 268, 18, 6); c.fill(); // Tamago
+        c.fillStyle = '#e0643b'; roundRect(c, 256, 230, 268, 16, 6); c.fill(); // Carrot
+      }
+      if (sushiStep >= 4) {
+        // Finished sliced sushi rolls!
+        [285, 390, 495].forEach(sx => {
+          c.fillStyle = '#222d24'; c.beginPath(); c.arc(sx, 204, 42, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#fffdf5'; c.beginPath(); c.arc(sx, 204, 34, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#3da35d'; c.beginPath(); c.arc(sx - 10, 198, 10, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#f5ca4c'; c.beginPath(); c.arc(sx + 10, 198, 10, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#e0643b'; c.beginPath(); c.arc(sx, 214, 9, 0, Math.PI * 2); c.fill();
+        });
+        c.fillStyle = '#2b5d3c'; c.font = 'bold 22px "Noto Sans TC", sans-serif'; c.textAlign = 'center';
+        c.fillText('珍惜現有食材，親手做的壽司最美味！', W / 2, 52);
+      }
+    }
+
+    else if (currentRealm === 'jar') {
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#5a3a24'); bg.addColorStop(1, '#2b190f');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      // Pictograph evolution: Wine jar -> 酉
+      c.fillStyle = '#f8e6bd'; c.font = 'bold 22px "DFKai-SB", "BiauKai", serif'; c.textAlign = 'center';
+      c.fillText('「酉」字字源：像裝酒／釀造用的酒罈', W / 2, 58);
+
+      // Ceramic Jar Illustration
+      c.fillStyle = '#8b522c'; c.beginPath(); c.ellipse(230, 224, 72, 84, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#3b2010'; c.lineWidth = 4; c.stroke();
+      c.fillStyle = '#a66538'; roundRect(c, 190, 120, 80, 28, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f8e6bd'; roundRect(c, 190, 190, 80, 68, 8); c.fill();
+      c.fillStyle = '#9c281c'; c.font = '900 44px "DFKai-SB", "BiauKai", serif'; c.fillText('酉', 230, 236);
+
+      // Arrow
+      c.fillStyle = '#f6cf73'; c.font = 'bold 48px sans-serif'; c.fillText('➔', 385, 228);
+
+      // Related character cards
+      const cards = ['醬', '醋', '配', '醒'];
+      cards.forEach((ch, i) => {
+        const cx = 490 + (i % 2) * 140, cy = 175 + Math.floor(i / 2) * 110;
+        const lit = i < jarIdx || jarIdx >= 3;
+        c.fillStyle = lit ? '#f8e6b8' : 'rgba(255, 240, 200, 0.25)';
+        c.strokeStyle = lit ? '#f5b83c' : 'rgba(217, 167, 74, 0.5)';
+        c.lineWidth = 3; roundRect(c, cx - 48, cy - 38, 96, 76, 12); c.fill(); c.stroke();
+        c.fillStyle = lit ? '#592914' : '#ffe4a8';
+        c.font = '900 38px "DFKai-SB", "BiauKai", serif'; c.fillText(ch, cx, cy + 12);
+      });
+    }
+  }
+
+  /* =========================================================
+     13. EYE-SAFE FIREWORKS + TAIWAN COMPETITION CERTIFICATE
+  ========================================================= */
+  const fwCanvas = document.getElementById('fireworksCanvas');
+  const fwCtx = fwCanvas.getContext('2d');
+  let fwActive = false, fwRaf = null, fwTimer = 0, fwRockets = [], fwSparks = [];
+  const FW_PALETTES = [
+    ['#f6c97a', '#f2a65a', '#ffe3a8'], ['#f29cb8', '#e57a9d', '#ffd1e0'],
+    ['#7cd8c6', '#4eb8a6', '#c6f7ed'], ['#9ec5f8', '#78a8e8', '#d4e8ff'],
+    ['#c9a7f2', '#a882db', '#e8d9ff']
+  ];
+  function resizeFireworks() { fwCanvas.width = window.innerWidth; fwCanvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeFireworks);
+
+  function launchSoftFirework() {
+    const W = fwCanvas.width, H = fwCanvas.height, lane = Math.random();
+    const x = lane < 0.42 ? W * (0.06 + Math.random() * 0.22) : (lane > 0.58 ? W * (0.72 + Math.random() * 0.22) : W * (0.28 + Math.random() * 0.44));
+    fwRockets.push({ x, y: H + 12, vx: (Math.random() - 0.5) * 28, vy: -(360 + Math.random() * 140), targetY: H * (0.12 + Math.random() * 0.34), palette: FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)] });
+  }
+  function stepFireworks() {
+    if (!fwActive) return;
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwTimer -= 0.016; if (fwTimer <= 0) { launchSoftFirework(); fwTimer = 0.72 + Math.random() * 0.65; }
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const r = fwRockets[i]; r.x += r.vx * 0.016; r.y += r.vy * 0.016; r.vy += 110 * 0.016;
+      fwCtx.globalAlpha = 0.72; fwCtx.fillStyle = r.palette[0]; fwCtx.beginPath(); fwCtx.arc(r.x, r.y, 3, 0, Math.PI * 2); fwCtx.fill();
+      if (r.y <= r.targetY || r.vy >= -25) {
+        for (let k = 0; k < 28; k++) {
+          const a = (Math.PI * 2 * k) / 28 + (Math.random() - 0.5) * 0.2, spd = 55 + Math.random() * 115;
+          fwSparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2.2 + Math.random() * 2.2, color: r.palette[k % 3], life: 1, decay: 0.42 + Math.random() * 0.28 });
+        }
+        fwSparks.push({ x: r.x, y: r.y, vx: 0, vy: 0, r: 8, color: r.palette[2], life: 0.38, decay: 0.9, ring: true });
+        fwRockets.splice(i, 1);
+      }
+    }
+    for (let i = fwSparks.length - 1; i >= 0; i--) {
+      const s = fwSparks[i]; s.life -= s.decay * 0.016; if (s.life <= 0) { fwSparks.splice(i, 1); continue; }
+      if (s.ring) { s.r += 70 * 0.016; fwCtx.globalAlpha = Math.max(0, s.life * 0.32); fwCtx.strokeStyle = s.color; fwCtx.lineWidth = 2; fwCtx.beginPath(); fwCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fwCtx.stroke(); }
+      else { s.x += s.vx * 0.016; s.y += s.vy * 0.016; s.vx *= 0.985; s.vy = s.vy * 0.985 + 62 * 0.016; fwCtx.globalAlpha = Math.max(0, s.life * 0.72); fwCtx.fillStyle = s.color; fwCtx.beginPath(); fwCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fwCtx.fill(); }
+    }
+    fwCtx.globalAlpha = 1; fwRaf = requestAnimationFrame(stepFireworks);
+  }
+  function startFireworks() { resizeFireworks(); fwActive = true; fwRockets = []; fwSparks = []; fwTimer = 0.08; if (fwRaf) cancelAnimationFrame(fwRaf); stepFireworks(); }
+  function stopFireworks() { fwActive = false; if (fwRaf) { cancelAnimationFrame(fwRaf); fwRaf = null; } fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); }
+
+  function formatRocDate(d) { return `中華民國 ${d.getFullYear() - 1911} 年 ${String(d.getMonth() + 1).padStart(2, '0')} 月 ${String(d.getDate()).padStart(2, '0')} 日`; }
+  function drawCornerOrnament(c, x, y, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.strokeStyle = '#c5922e'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(0, 56); c.lineTo(0, 0); c.lineTo(56, 0); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(12, 42); c.quadraticCurveTo(12, 12, 42, 12); c.stroke();
+    c.fillStyle = '#e6ba54'; c.beginPath(); c.moveTo(18, 8); c.lineTo(28, 18); c.lineTo(18, 28); c.lineTo(8, 18); c.closePath(); c.fill(); c.strokeStyle = '#996a16'; c.lineWidth = 1.5; c.stroke(); c.restore();
+  }
+  function renderCertificate(studentName) {
+    const c = certCanvas.getContext('2d'), W = certCanvas.width, H = certCanvas.height;
+    const name = (studentName || '').trim() || '小小美食探險家';
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.65);
+    bg.addColorStop(0, '#fffdf5'); bg.addColorStop(0.7, '#faf3e0'); bg.addColorStop(1, '#f0e4c6');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(196, 152, 66, 0.06)'; c.lineWidth = 2;
+    for (let i = -H; i < W + H; i += 28) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H * 0.6, H); c.stroke(); }
+    c.strokeStyle = '#b98624'; c.lineWidth = 10; c.strokeRect(42, 42, W - 84, H - 84);
+    c.strokeStyle = '#e7be62'; c.lineWidth = 3; c.strokeRect(58, 58, W - 116, H - 116);
+    c.strokeStyle = '#c5922e'; c.lineWidth = 4; c.strokeRect(72, 72, W - 144, H - 144);
+    drawCornerOrnament(c, 84, 84, 0); drawCornerOrnament(c, W - 84, 84, Math.PI / 2); drawCornerOrnament(c, W - 84, H - 84, Math.PI); drawCornerOrnament(c, 84, H - 84, -Math.PI / 2);
+
+    c.fillStyle = '#c5922e'; c.font = 'bold 28px "Noto Serif TC", "Microsoft JhengHei", serif'; c.textAlign = 'center'; c.fillText('✦  世界美食探索館  ✦', W / 2, 152);
+    c.fillStyle = '#7c4d0f'; c.font = '900 92px "DFKai-SB", "BiauKai", "Kaiti TC", serif'; c.fillText('榮 譽 獎 狀', W / 2, 258);
+    c.fillStyle = '#a06a1a'; c.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif'; c.fillText('《美味的一堂課》閱讀解謎密室逃脫', W / 2, 326);
+    c.strokeStyle = '#d4a13c'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 - 260, 360); c.lineTo(W / 2 + 260, 360); c.stroke();
+    c.fillStyle = '#2d1c0c'; c.font = '900 62px "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif'; c.fillText(name, W / 2, 456);
+    const nw = Math.max(280, c.measureText(name).width + 64);
+    c.strokeStyle = '#c5922e'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 - nw / 2, 488); c.lineTo(W / 2 + nw / 2, 488); c.stroke();
+    c.fillStyle = '#3c2916'; c.font = 'bold 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    c.fillText('完成全部十道跨段落推論挑戰與四大美食體驗，', W / 2, 562); c.fillText('特頒此狀，以資鼓勵。', W / 2, 614);
+
+    const rx = W / 2, ry = 692, rw = 460, rh = 62;
+    const rg = c.createLinearGradient(rx - rw / 2, ry, rx + rw / 2, ry); rg.addColorStop(0, '#c08722'); rg.addColorStop(0.5, '#f0c55b'); rg.addColorStop(1, '#c08722');
+    c.fillStyle = rg; roundRect(c, rx - rw / 2, ry - rh / 2, rw, rh, 31); c.fill(); c.strokeStyle = '#8b5e12'; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = '#3d2206'; c.font = '900 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif'; c.fillText('🏅 小小世界美食偵探', rx, ry + 2);
+    c.fillStyle = '#4f3518'; c.font = 'bold 28px "DFKai-SB", "BiauKai", serif'; c.textAlign = 'center'; c.fillText(formatRocDate(new Date()), W / 2, 850);
+    c.textAlign = 'left'; c.fillStyle = '#4a3117'; c.font = 'bold 27px "DFKai-SB", "BiauKai", serif'; c.fillText('指導單位：國語文領域教學團隊', 140, 810);
+    c.save(); c.translate(W - 230, 804); c.rotate(-0.14);
+    c.strokeStyle = 'rgba(190, 38, 30, 0.9)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 74, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 62, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(190, 38, 30, 0.9)'; c.font = '900 32px "DFKai-SB", "BiauKai", serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('解謎', 0, -18); c.fillText('認證', 0, 20); c.restore();
+  }
+
+  function openCertificateModal() { modalOpen = true; renderCertificate(studentNameInput.value); certOverlay.classList.remove('hidden'); startFireworks(); }
+  studentNameInput.addEventListener('input', () => renderCertificate(studentNameInput.value));
+  document.getElementById('downloadCertBtn').addEventListener('click', () => {
+    sfx.unlock(); sfx.gainItem();
+    const safeName = (studentNameInput.value || '學生').trim().replace(/[\\/:*?"<>|]/g, '_');
+    renderCertificate(studentNameInput.value);
+    const link = document.createElement('a'); link.download = `美味的一堂課_榮譽獎狀_${safeName}.png`;
+    link.href = certCanvas.toDataURL('image/png'); document.body.appendChild(link); link.click(); link.remove();
+    showToast('📥 榮譽獎狀已匯出下載！', 2400);
+  });
+  document.getElementById('backToHallBtn').addEventListener('click', () => { stopFireworks(); certOverlay.classList.add('hidden'); modalOpen = false; });
+  document.getElementById('replayBtn').addEventListener('click', () => { stopFireworks(); certOverlay.classList.add('hidden'); modalOpen = false; initGame(true); });
+
+  /* =========================================================
+     14. INPUT HANDLERS (Walk-near portal rule enforced!)
+  ========================================================= */
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === studentNameInput) return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    keys.add(e.code);
+    if (e.code === 'Escape') { if (currentRealm) { closeRealm(); return; } if (modalOpen && !questionOverlay.classList.contains('hidden')) { closeQuestion(); return; } }
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && started && !modalOpen) {
+      if (nearObjectId) openQuestion(nearObjectId);
+      else if (nearPortalId) openRealm(nearPortalId);
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+  interactBtn.addEventListener('click', () => {
+    if (!started || modalOpen) return;
+    if (nearObjectId) openQuestion(nearObjectId);
+    else if (nearPortalId) openRealm(nearPortalId);
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!started || modalOpen) return; sfx.unlock();
+    const rect = canvas.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * WORLD_W, wy = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+    for (const it of items) {
+      if (!it.solved && Math.hypot(wx - it.x, wy - it.y) <= 36) {
+        if (Math.hypot(player.x - it.x, player.y - it.y) <= 135) openQuestion(it.q.id);
+        else showToast(`靠近「${it.q.itemName}」就能開啟解謎喔！`, 1900);
+        return;
+      }
+    }
+    for (const o of OBSTACLES) {
+      if (wx >= o.x && wx <= o.x + o.w && wy >= o.y && wy <= o.y + o.h) {
+        if (distToRect(player.x, player.y, o) <= 68 || nearPortalId === o.id) openRealm(o.id);
+        else showToast(`請走到「${o.label}」附近，等燈亮了再進入體驗喔！`, 2100);
+        return;
+      }
+    }
+  });
+
+  const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+  let activePointerId = null; const MAX_JOY_R = 36;
+  function updateJoystick(cx, cy) {
+    const r = joyBase.getBoundingClientRect(); let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy); if (d > MAX_JOY_R) { dx = (dx / d) * MAX_JOY_R; dy = (dy / d) * MAX_JOY_R; }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; joyVec.x = dx / MAX_JOY_R; joyVec.y = dy / MAX_JOY_R; joyVec.active = true;
+  }
+  function resetJoystick() { joyVec.x = 0; joyVec.y = 0; joyVec.active = false; activePointerId = null; joyKnob.style.transform = 'translate(0px, 0px)'; }
+  joyBase.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.unlock(); activePointerId = e.pointerId; joyBase.setPointerCapture(e.pointerId); updateJoystick(e.clientX, e.clientY); });
+  joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === activePointerId) updateJoystick(e.clientX, e.clientY); });
+  joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === activePointerId) resetJoystick(); });
+  joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === activePointerId) resetJoystick(); });
+
+  const bgmBtn = document.getElementById('bgmBtn');
+  bgmBtn.addEventListener('click', () => { sfx.unlock(); sfx.bgmEnabled = !sfx.bgmEnabled; bgmBtn.classList.toggle('off', !sfx.bgmEnabled); showToast(sfx.bgmEnabled ? '🎵 背景音樂已開啟' : '🎵 背景音樂已關閉', 1400); });
+  const muteBtn = document.getElementById('muteBtn');
+  muteBtn.addEventListener('click', () => { sfx.unlock(); sfx.muted = !sfx.muted; muteBtn.textContent = sfx.muted ? '🔇' : '🔊'; showToast(sfx.muted ? '🔇 全部音效已靜音' : '🔊 音效已開啟', 1400); });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    sfx.unlock(); sfx.openModal();
+    if (confirm('確定要重新洗牌並從頭開始挑戰嗎？')) {
+      stopFireworks(); certOverlay.classList.add('hidden'); questionOverlay.classList.add('hidden'); realmOverlay.classList.add('hidden');
+      currentRealm = null; modalOpen = false; sfx.setMode('hall'); initGame(true);
+    }
+  });
+  document.getElementById('startBtn').addEventListener('click', () => {
+    sfx.unlock(); sfx.correct(); startOverlay.classList.add('hidden'); started = true;
+    showToast('🍽️ 探索 10 件美食線索，走到四大角落亮燈即可進入體驗！', 3400);
+  });
+
+  /* =========================================================
+     15. BOOTSTRAP
+  ========================================================= */
+  resizeCanvas(); buildMuseumBackground(); initDust(); initGame(false); requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
